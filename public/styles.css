@@ -12,6 +12,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .page-glow-two{width:420px;height:420px;left:-280px;top:340px;background:#6861be;opacity:.1}
 .shell{width:min(1160px,calc(100% - 64px));margin:0 auto;position:relative;z-index:1}
 .topbar{height:96px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222b3b}
+.page-nav{display:flex;align-items:center;gap:6px}
+.page-nav a{color:var(--text);border-radius:6px;padding:8px 10px;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
+.page-nav a:hover,.page-nav a[aria-current=page]{color:var(--gold);background:#e6c58a19}
+.page-nav a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:630px){.topbar>.api-tag{display:none}.page-nav a{font-size:12px;padding:6px}}
 .brand{text-decoration:none;color:var(--text);font-family:'Space Grotesk',sans-serif;letter-spacing:.125em;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
 .brand-symbol{width:38px;height:38px;border:1px solid #c9a97266;display:grid;place-items:center;font-size:32px;color:var(--gold);border-radius:9px;line-height:1;background:#e6c58a0a}
 .brand-accent{color:var(--gold);padding-left:4px}
@@ -41,3 +46,4 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{transition:none!important}
 }
+@media(max-width:400px){.topbar{flex-wrap:wrap;height:auto;gap:6px;padding-block:12px}}

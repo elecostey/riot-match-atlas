@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 import threading
 import unittest
+from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -122,6 +123,8 @@ class TestHTTP(unittest.TestCase):
 
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),
+                                    ("/draft", b'<script type="module" src="/draft.js"></script>'),
+                                    ("/draft.js", b"initializeAdvisorPanel("),
                                     ("/app.js", b"initializeDashboard()"),
                                     ("/shared/league-ui.js", b"function makeRuneRow"),
                                     ("/shared/league-items.js", b"function isCompletedItem"),
@@ -156,6 +159,26 @@ class TestHTTP(unittest.TestCase):
         status, body, _ = self.request("/../../server.py")
         self.assertEqual(status, 404)
         self.assertNotIn(b"API_KEY", body)
+
+    def test_dashboard_and_draft_have_separate_pages(self):
+        dashboard = self.request("/?view=dashboard")[1]
+        draft = self.request("/draft?draftEnemies=Ashe")[1]
+        self.assertIn(b'id="match-list"', dashboard)
+        self.assertIn(b'href="/draft"', dashboard)
+        self.assertNotIn(b'id="draft-advisor"', dashboard)
+        self.assertIn(b'id="draft-advisor"', draft)
+        self.assertIn(b'href="/">Dashboard', draft)
+        self.assertNotIn(b'id="match-list"', draft)
+
+    def test_legacy_draft_links_preserve_the_query_string(self):
+        query = "draftAllies=Shen%2C%2C%2CCorki&draftEnemies=%2CJarvanIV&view=test"
+        connection = HTTPConnection("127.0.0.1", self.webserver.server_port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("GET", f"/?{query}")
+        with connection.getresponse() as response:
+            self.assertEqual(response.status, 302)
+            self.assertEqual(response.getheader("Location"), f"/draft?{query}")
+        self.assertEqual(self.request(f"/?{query}")[0], 200)
 
     def test_update_runs_latest_match_sync(self):
         url = self.base + "/api/matches/refresh"

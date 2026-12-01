@@ -120,6 +120,7 @@ function Option(label, value) {
 }
 
 async function fetchFixture(url) {
+  requests.push(url);
   if (url === '/api/matches?all=1') return { ok: true, json: async () => ({ matches }) };
   if (url === '/api/rank') return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
   if (url.endsWith('/realms/euw.json')) return { ok: true, json: async () => ({ n: { champion: '16.23.1', item: '16.23.1' } }) };
@@ -129,7 +130,14 @@ async function fetchFixture(url) {
   assert.fail('Unexpected request: ' + url);
 }
 
+const requests = [];
 const flushUpdates = () => new Promise(resolve => setImmediate(resolve));
+async function loadPage(file) {
+  const markup = readFileSync(new URL(file, publicDir), 'utf8');
+  const [, entry] = markup.match(/<script type="module" src="\/([^"]+)"/);
+  await import(new URL(entry, publicDir));
+  await flushUpdates();
+}
 function expectHistory(...ids) {
   assert.deepEqual(element('match-list').children.map(row => row.title), ids);
 }
@@ -156,11 +164,12 @@ async function run() {
   const draftTab = element('draft-advisor-tab');
   draftTab.parentElement = new Element();
   element('recall-situation').value = 'draft';
-  const location = new URL('http://localhost/?draftAllies=Shen,,,Corki&draftEnemies=,JarvanIV');
+  const location = new URL('http://localhost/draft?draftAllies=Shen,,,Corki&draftEnemies=,JarvanIV');
   const history = { replaceState(_state, _title, url) { location.href = url.href; } };
   Object.assign(globalThis, { document, Option, fetch: fetchFixture, location, history });
-  const [, entry] = html.match(/<script type="module" src="\/([^"]+)"/);
-  await import(new URL(entry, publicDir));
+  await loadPage('draft.html');
+  assert.ok(requests.some(url => url.endsWith('/realms/euw.json')));
+  assert.ok(requests.every(url => !url.startsWith('/api/')));
   const { readDraftPicks, saveDraftPicks } = await import('../public/features/draft-advisor/draft-advisor-view.js');
   const champions = { ...draftChampions, Leona: { name: 'Leona' } };
   const draftUrl = new URL('http://localhost/?view=test');
@@ -178,12 +187,18 @@ async function run() {
   assert.equal(element('draft-enemies-1-filter').value, 'Jarvan IV');
   element('draft-clear-all').fire('click');
   assert.equal(location.search, '');
+  assert.equal(location.pathname, '/draft');
   assert.equal(element('draft-enemies-1-filter').value, '');
   element('recall-advisor-tab').fire('click');
   assert.equal(element('recall-result').hidden, false);
   assert.match(element('recall-plan').children[0].textContent, /Select an enemy champion/);
   draftTab.fire('click');
   assert.equal(element('recall-result').hidden, true);
+  requests.length = 0;
+  location.href = 'http://localhost/';
+  await loadPage('index.html');
+  assert.ok(requests.includes('/api/matches?all=1'));
+  assert.ok(requests.every(url => !url.endsWith('/realms/euw.json')));
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
 
   rank.value = 'diamond+';

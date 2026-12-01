@@ -1,5 +1,6 @@
 .draft-rune-icons .rune-icon{flex:none;box-sizing:border-box;width:34px;height:34px;border:1px solid #354155}
 
+.draft-page{margin-top:24px}
 .draft-advisor{margin-bottom:24px;padding:18px clamp(16px,3vw,24px)}
 .draft-advisor summary{cursor:pointer;font-size:18px;font-weight:700}
 .draft-advisor summary span{margin-left:8px;color:var(--gold,#e8c68b);font-size:12px}

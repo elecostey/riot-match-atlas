@@ -38,6 +38,8 @@ PLATFORM_TO_CLUSTER = {
 }
 
 STATIC_FILES = {
+    "/draft": ("draft.html", "text/html; charset=utf-8"),
+    "/draft.js": ("draft.js", "text/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/features/support-impact/scoring.js": ("features/support-impact/scoring.js", "text/javascript; charset=utf-8"),
     "/features/support-impact/breakdown.js": ("features/support-impact/breakdown.js", "text/javascript; charset=utf-8"),
@@ -505,6 +507,14 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         try:
             url = urlsplit(self.path)
+            if url.path == "/" and {"draftAllies", "draftEnemies"} & parse_qs(
+                url.query, keep_blank_values=True
+            ).keys():
+                self.send_response(302)
+                self.send_header("Location", f"/draft?{url.query}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if url.path == "/api/rank":
                 self.send_json(200, get_solo_rank())
                 return
