@@ -1,0 +1,416 @@
+[
+  {
+    "match": {
+      "matchId": "EUW1_8061571550",
+      "duration": 2763,
+      "opposingSupport": "Nami",
+      "enemySupportStats": {
+        "champion": "Nami",
+        "kills": 1,
+        "deaths": 4,
+        "assists": 27,
+        "vision": 183,
+        "damage": 14973,
+        "gold": 13990,
+        "teamKills": 48,
+        "allyHealing": 25553,
+        "allyShielding": 3699,
+        "allySaves": 3,
+        "crowdControlSeconds": 40,
+        "timeDeadSeconds": 145,
+        "immobilizeAndKillWithAlly": 10,
+        "turretDamage": 4801,
+        "epicMonsterMatchParticipation": 25,
+        "experience": 18137,
+        "damageMitigated": 9897,
+        "epicMonsterDamage": 2411,
+        "soloKills": 0
+      },
+      "enemySupportRoamingBefore15": 2,
+      "kills": 0,
+      "deaths": 7,
+      "assists": 29,
+      "teamKills": 49,
+      "allyHealing": 22331,
+      "allyShielding": 12267,
+      "vision": 154,
+      "gold": 15096,
+      "experience": 21799,
+      "damage": 19179,
+      "crowdControlSeconds": 53,
+      "allySaves": 3,
+      "immobilizeAndKillWithAlly": 4,
+      "outsideBotTakedownsBefore15": 1,
+      "timeDeadSeconds": 237,
+      "turretDamage": 1432,
+      "epicMonsterMatchParticipation": 50,
+      "damageMitigated": 23583,
+      "epicMonsterDamage": 7085
+    },
+    "summary": {
+      "score": 48,
+      "sennaScore": 47.521899800070294,
+      "enemyScore": 52.02495862560984,
+      "enemyName": "Nami",
+      "enemyClass": "Enchanter"
+    },
+    "points": [
+      [
+        0.1302460202604918,
+        -0.09406657018813298
+      ],
+      [
+        0.8358626578265449,
+        -1.3373802525224718
+      ],
+      [
+        0.35407276791019465,
+        -0.47209702388025954
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        -0.5,
+        1.5
+      ],
+      [
+        -0.16337733686531997,
+        0.16337733686531997
+      ],
+      [
+        -2.1818181818181817,
+        1.909090909090909
+      ],
+      [
+        -1.4443313683101144,
+        1.2036094735917622
+      ],
+      [
+        -0.5014073599551985,
+        0.5014073599551985
+      ],
+      [
+        1.3333333333333333,
+        -1.6666666666666665
+      ],
+      [
+        0.035950815975790015,
+        -0.035950815975790015
+      ],
+      [
+        0.09000644766268402,
+        -0.09000644766268402
+      ],
+      [
+        0.2070298791133463,
+        -0.13801991940889755
+      ],
+      [
+        0.3573216344238732,
+        -0.23821442294924883
+      ],
+      [
+        0.08553067920452534,
+        -0.08553067920452534
+      ],
+      [
+        -0.07842112169535359,
+        0.039210560847676795
+      ],
+      [
+        -0.4535816554480252,
+        0.4535816554480252
+      ],
+      [
+        0.7888216391795643,
+        -0.7888216391795643
+      ],
+      [
+        -1.9768877577048587,
+        1.8049844744261754
+      ],
+      [
+        0.6035487069769848,
+        -0.6035487069769848
+      ]
+    ]
+  },
+  {
+    "match": {
+      "matchId": "EUW1_8061490172",
+      "duration": 1431,
+      "opposingSupport": "Bard",
+      "enemySupportStats": {
+        "champion": "Bard",
+        "kills": 0,
+        "deaths": 7,
+        "assists": 9,
+        "vision": 59,
+        "damage": 12278,
+        "gold": 6402,
+        "teamKills": 15,
+        "allyHealing": 1250,
+        "allyShielding": 0,
+        "allySaves": 0,
+        "crowdControlSeconds": 39,
+        "timeDeadSeconds": 193,
+        "immobilizeAndKillWithAlly": 4,
+        "turretDamage": 0,
+        "epicMonsterMatchParticipation": 0,
+        "experience": 8287,
+        "damageMitigated": 9559,
+        "epicMonsterDamage": 0,
+        "soloKills": 0
+      },
+      "enemySupportRoamingBefore15": 0,
+      "kills": 1,
+      "deaths": 1,
+      "assists": 11,
+      "teamKills": 29,
+      "allyHealing": 10271,
+      "allyShielding": 2920,
+      "vision": 55,
+      "gold": 7857,
+      "experience": 8871,
+      "damage": 9773,
+      "crowdControlSeconds": 24,
+      "allySaves": 1,
+      "immobilizeAndKillWithAlly": 2,
+      "outsideBotTakedownsBefore15": 3,
+      "timeDeadSeconds": 28,
+      "turretDamage": 3711,
+      "epicMonsterMatchParticipation": 33.333333333333336,
+      "damageMitigated": 8528,
+      "epicMonsterDamage": 3669
+    },
+    "summary": {
+      "score": 63,
+      "sennaScore": 62.9564830815492,
+      "enemyScore": 41.94512831264168,
+      "enemyName": "Bard",
+      "enemyClass": "Catcher"
+    },
+    "points": [
+      [
+        -3.3061224489795915,
+        2.571428571428571
+      ],
+      [
+        5,
+        -1.5
+      ],
+      [
+        -0.5116756953573067,
+        1.8761442163101247
+      ],
+      [
+        0.11763168254303039,
+        -0.07842112169535359
+      ],
+      [
+        -0.1232135091948239,
+        0.8624945643637674
+      ],
+      [
+        1.5116183696448446,
+        -1.5116183696448446
+      ],
+      [
+        4,
+        -3.5
+      ],
+      [
+        3,
+        -2.5
+      ],
+      [
+        0.6200501187705243,
+        -0.6200501187705243
+      ],
+      [
+        2,
+        -3
+      ],
+      [
+        0.07752121398284009,
+        -0.07752121398284009
+      ],
+      [
+        0.027916145968714664,
+        -0.027916145968714664
+      ],
+      [
+        0.18629050629780106,
+        -0.12419367086520071
+      ],
+      [
+        -0.3032311528485799,
+        0.20215410189905325
+      ],
+      [
+        -0.2131700676288901,
+        0.2131700676288901
+      ],
+      [
+        0.07842112169535359,
+        -0.07842112169535359
+      ],
+      [
+        1,
+        -1
+      ],
+      [
+        -0.09532294981814424,
+        0.19064589963628847
+      ],
+      [
+        -0.7244723945804434,
+        0.6614747950517093
+      ],
+      [
+        0.6142421410538803,
+        -0.6142421410538803
+      ]
+    ]
+  },
+  {
+    "match": {
+      "matchId": "EUW1_8060792798",
+      "duration": 1392,
+      "opposingSupport": "Gragas",
+      "enemySupportStats": {
+        "champion": "Gragas",
+        "kills": 5,
+        "deaths": 2,
+        "assists": 11,
+        "vision": 40,
+        "damage": 9019,
+        "gold": 8867,
+        "teamKills": 39,
+        "allyHealing": 150,
+        "allyShielding": 0,
+        "allySaves": 0,
+        "crowdControlSeconds": 23,
+        "timeDeadSeconds": 28,
+        "immobilizeAndKillWithAlly": 13,
+        "turretDamage": 1807,
+        "epicMonsterMatchParticipation": 40,
+        "experience": 9840,
+        "damageMitigated": 8815,
+        "epicMonsterDamage": 2756,
+        "soloKills": 0
+      },
+      "enemySupportRoamingBefore15": 4,
+      "kills": 0,
+      "deaths": 6,
+      "assists": 6,
+      "teamKills": 16,
+      "allyHealing": 3660,
+      "allyShielding": 545,
+      "vision": 46,
+      "gold": 5943,
+      "experience": 7526,
+      "damage": 8386,
+      "crowdControlSeconds": 37,
+      "allySaves": 1,
+      "immobilizeAndKillWithAlly": 2,
+      "outsideBotTakedownsBefore15": 0,
+      "timeDeadSeconds": 128,
+      "turretDamage": 348,
+      "epicMonsterMatchParticipation": 20,
+      "damageMitigated": 11425,
+      "epicMonsterDamage": 616
+    },
+    "summary": {
+      "score": 41,
+      "sennaScore": 40.14560305225397,
+      "enemyScore": 58.96034608756085,
+      "enemyName": "Gragas",
+      "enemyClass": "Vanguard"
+    },
+    "points": [
+      [
+        -0.8081632653061233,
+        0.7183673469387762
+      ],
+      [
+        3.287379508802448,
+        null
+      ],
+      [
+        0.4891640516614586,
+        -2.1197108905329873
+      ],
+      [
+        0.11763168254303039,
+        null
+      ],
+      [
+        -0.5,
+        2.5
+      ],
+      [
+        -2.3635378797847575,
+        2.3635378797847575
+      ],
+      [
+        -4,
+        2.5
+      ],
+      [
+        -3,
+        2
+      ],
+      [
+        -0.2625004767456211,
+        0.2625004767456211
+      ],
+      [
+        -1.3333333333333333,
+        1.6666666666666665
+      ],
+      [
+        -0.1525356299170272,
+        0.1525356299170272
+      ],
+      [
+        -0.10978132664022888,
+        0.10978132664022888
+      ],
+      [
+        -0.4688164332341037,
+        0.3125442888227358
+      ],
+      [
+        -0.08996572101071514,
+        0.05997714734047676
+      ],
+      [
+        0.16223019325652246,
+        -0.16223019325652246
+      ],
+      [
+        -1,
+        0.5
+      ],
+      [
+        -1,
+        0.5
+      ],
+      [
+        0.22382918903553814,
+        -1.678718917766536
+      ],
+      [
+        1.317312460328069,
+        -1.0882146411405786
+      ],
+      [
+        -0.36330996740118376,
+        0.36330996740118376
+      ]
+    ]
+  }
+]

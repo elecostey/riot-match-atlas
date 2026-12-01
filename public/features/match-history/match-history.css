@@ -1,0 +1,58 @@
+.history-panel{padding:0;overflow:visible}
+.history-header{padding:23px 26px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.history-header h3{font-size:19px}
+.history-header p{color:#8f9caf;font-size:11px;margin-top:6px}
+.history-results{display:flex;flex-wrap:wrap;gap:8px 16px;color:#d9e0eb;font-size:12px}
+.history-results label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.history-results input{margin:0;accent-color:var(--gold)}
+.table-scroller{width:100%;overflow-x:auto}
+.history-cols,.match-row{display:grid;grid-template-columns:minmax(275px,2fr) minmax(115px,1fr) minmax(170px,1.65fr) minmax(110px,1fr) minmax(120px,1fr) minmax(110px,1fr);align-items:center;column-gap:15px;min-width:1030px}
+.history-cols{padding:12px 26px;color:#8090a8;font-size:10px;font-weight:700;letter-spacing:.11em;background:#111827;border-top:1px solid #293445;border-bottom:1px solid #293445}
+.match-row{position:relative;padding:15px 26px;background:#131a27;border-bottom:1px solid #293343;transition:background .15s}
+.match-row:hover{background:#1a2433}
+.match-row::before{position:absolute;content:'';height:100%;width:3px;left:0;top:0;background:var(--green)}
+.match-row.loss::before{background:var(--red)}
+.result-label{color:var(--green);font-size:10px;letter-spacing:.1em;font-weight:700}
+.match-row.loss .result-label{color:var(--red)}
+.metric-main{font-size:14px;font-weight:700;color:#e3e9f2;font-variant-numeric:tabular-nums}
+.metric-sub{font-size:11px;margin-top:5px;color:#8d9bb0}
+.date-cell .metric-main{font-size:12px;font-weight:600}
+.empty-state{padding:48px 20px;text-align:center;color:#9aa6ba;font-size:13px}
+.history-actions{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:20px 26px}
+.pagination-label{font-size:11px;color:#8a9aaf}
+.history-buttons{display:flex;gap:10px;flex-wrap:wrap;justify-content:end}
+.match-items{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.match-build{margin-top:5px;font-size:11px;font-weight:700}
+:where(.match-build){color:#aeb8c9}
+.history-filters{display:flex;flex-wrap:wrap;gap:12px;padding:0 clamp(17px,3vw,26px) 16px}
+.history-filters .input-wrap{width:min(100%,210px);gap:6px}
+.history-filters select,.history-filters input{height:38px}
+.history-header-filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 16px}
+.history-header-filters .history-results{min-height:38px;align-items:center}
+.history-header-filters .input-wrap{width:176px;gap:6px}
+.history-header-filters select{height:38px}
+.matchup-portraits{display:grid;gap:8px}
+.matchup-team{display:grid;gap:5px}
+.matchup-team-label{font-size:10px;font-weight:700;color:#aeb8c9;white-space:nowrap}
+.matchup-team-portraits{display:flex;gap:5px}
+.matchup-team-portraits .matchup-icon{width:28px;height:28px;flex:none}
+.combination-filter-toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:0 clamp(17px,3vw,26px) 12px}
+.history-filter-chip{max-width:100%;display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 8px;border:1px solid #665638;border-radius:6px;background:#192435;color:var(--gold);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.history-filter-chip:hover,.history-filter-chip:focus-visible{border-color:var(--gold)}
+.combination-filter-toolbar .outline-btn{min-height:30px}
+.history-sort{justify-self:start;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:uppercase;cursor:pointer}
+.history-sort:enabled:hover{color:var(--text)}
+.history-sort:disabled{cursor:default}
+.history-sort:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:630px){
+  .history-header{padding:20px 17px;align-items:flex-start;flex-direction:column}
+  .history-cols{padding-left:17px;padding-right:17px}
+  .match-row{padding-left:17px;padding-right:17px}
+  .history-actions{flex-direction:column;align-items:stretch;padding:16px}
+  .history-buttons{justify-content:stretch}
+  .history-buttons button{flex:1}
+}
+@media(min-width:631px){
+  .history-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));padding-inline:26px}
+  .history-filters .input-wrap{width:100%;min-width:0}
+}

@@ -1,0 +1,256 @@
+// Simulates filter changes using saved match examples.
+// Checks the match list, summary cards, and boots table after those changes.
+// Also checks that switching tabs keeps filters and that rank sorting works.
+// Checks that saved draft links restore picks and the Recall tab opens.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { calculateSupportComparison } from '../public/features/support-impact/scoring.js';
+const supportFixtures = JSON.parse(readFileSync(new URL('./support-impact-fixtures.json', import.meta.url), 'utf8'));
+
+class Element {
+  constructor(textContent = '') {
+    this.textContent = textContent;
+    this.children = [];
+    this.dataset = {};
+    this.attributes = new Map();
+    this.listeners = new Map();
+    this.labels = [{ textContent: 'Champion' }];
+    this.value = '';
+    this.hidden = true;
+    this.classList = { add() {}, toggle() {} };
+    this.style = { setProperty() {} };
+  }
+  get firstElementChild() { return this.children[0]; }
+  get childElementCount() { return this.children.length; }
+  get selectedOptions() { return this.children.filter(option => option.value === this.value); }
+  setAttribute(name, value) { this.attributes.set(name, value); }
+  removeAttribute(name) { this.attributes.delete(name); }
+  append(...children) { this.children.push(...children); }
+  appendChild(child) { this.append(child); }
+  replaceChildren(...children) { this.children = children; }
+  addEventListener(type, callback) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(callback);
+  }
+  fire(type, details = {}) {
+    for (const listener of this.listeners.get(type) ?? []) listener({ preventDefault() {}, ...details });
+  }
+  querySelector() { return { parentElement: new Element() }; }
+  querySelectorAll(selector) {
+    if (!selector.startsWith('.')) return [];
+    const children = this.children.filter(child => child instanceof Element);
+    return children.flatMap(child => [
+      ...(child.className === selector.slice(1) ? [child] : []),
+      ...child.querySelectorAll(selector),
+    ]);
+  }
+}
+
+const names = { 6620: 'Echoes of Helia', 6617: 'Moonstone Renewer', 3109: "Knight's Vow",
+  3009: 'Boots of Swiftness', 3047: 'Plated Steelcaps', 3869: 'Bloodsong', 3870: 'Dream Maker' };
+const catalog = Object.fromEntries(Object.keys(names).map(id => [id, {
+  maps: { 11: true }, gold: { purchasable: true }, from: ['1001'],
+  tags: ['3009', '3047'].includes(id) ? ['Boots'] : [],
+}]));
+
+function match(matchId, importedLobbyRank, win, opener, boots, support, keystone, opposingSupport, defensive = true) {
+  const core = defensive ? [opener, 3109] : [opener];
+  const items = [...core, boots, support];
+  const selections = ids => ids.map(perk => ({ perk }));
+  return {
+    matchId, importedLobbyRank, win, opposingSupport, items, itemNames: items.map(id => names[id]),
+    completedItemPurchases: core.map(id => ({ id, name: names[id] })),
+    gameVersion: '16.23.1', kills: 1, deaths: 2, assists: 9, duration: 1500, champion: 'Senna',
+    perks: {
+      styles: [
+        { description: 'primaryStyle', style: 8200, selections: selections([keystone, 8226, 8210, 8237]) },
+        { description: 'subStyle', style: 8400, selections: selections([8429, 8453]) },
+      ],
+      statPerks: { offense: 5005, flex: 5010, defense: 5011 },
+    },
+  };
+}
+
+const matches = [
+  match('a', 'Diamond 4', true, 6620, 3009, 3869, 8214, 'Nami'),
+  match('b', 'Master', false, 6620, 3009, 3869, 8214, 'Nami'),
+  match('c', 'Diamond 2', true, 6620, 3009, 3870, 8214, 'Nami'),
+  match('d', 'Diamond 1', true, 6620, 3047, 3869, 8214, 'Nami'),
+  match('e', 'Diamond 3', true, 6620, 3009, 3869, 8229, 'Nami'),
+  match('f', 'Diamond 2', false, 6617, 3047, 3869, 8214, 'Nami'),
+  match('g', 'Emerald 1', true, 6620, 3009, 3869, 8214, 'Nami'),
+  match('h', 'Diamond 3', true, 6620, 3009, 3869, 8214, 'Leona'),
+  match('i', 'Diamond 3', true, 6617, 3009, 3870, 8214, 'Nami', false),
+];
+for (const [index, fixture] of supportFixtures.slice(0, 2).entries()) {
+  matches[index] = { ...fixture.match, ...matches[index] };
+}
+const [victoryScore, defeatScore] = matches.slice(0, 2).map(match => calculateSupportComparison(match).score);
+assert.ok(Number.isFinite(victoryScore) && Number.isFinite(defeatScore) && victoryScore !== defeatScore);
+
+const elements = new Map();
+const draftChampions = Object.fromEntries(['Senna', 'Shen', 'Corki', 'JarvanIV'].map(id =>
+  [id, { id, name: id === 'JarvanIV' ? 'Jarvan IV' : id }]));
+function element(id) {
+  if (!elements.has(id)) elements.set(id, new Element());
+  return elements.get(id);
+}
+
+const publicDir = new URL('../public/', import.meta.url);
+const html = readFileSync(new URL('index.html', publicDir), 'utf8');
+const tabs = new Map(['item', 'secondary'].map(group => [group,
+  [...html.matchAll(new RegExp(`data-${group}-category="([^"]+)"`, 'g'))].map(([, category]) => {
+    const button = element(category);
+    button.dataset[group + 'Category'] = category;
+    return button;
+  }),
+]));
+const document = {
+  getElementById: element,
+  createElement: () => {
+    const node = new Element();
+    Object.defineProperty(node, 'id', { set: id => elements.set(id, node) });
+    return node;
+  },
+  createTextNode: value => new Element(value),
+  querySelectorAll: selector => selector === '[data-item-category]' ? tabs.get('item') : tabs.get('secondary'),
+};
+function Option(label, value) {
+  return Object.assign(new Element(label), { value });
+}
+
+async function fetchFixture(url) {
+  if (url === '/api/matches?all=1') return { ok: true, json: async () => ({ matches }) };
+  if (url === '/api/rank') return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
+  if (url.endsWith('/realms/euw.json')) return { ok: true, json: async () => ({ n: { champion: '16.23.1', item: '16.23.1' } }) };
+  if (url.endsWith('/champion.json')) return { ok: true, json: async () => ({ data: draftChampions }) };
+  if (url.endsWith('/item.json')) return { ok: true, json: async () => ({ data: catalog }) };
+  if (url.endsWith('/runesReforged.json')) return { ok: true, json: async () => [] };
+  assert.fail('Unexpected request: ' + url);
+}
+
+const flushUpdates = () => new Promise(resolve => setImmediate(resolve));
+function expectHistory(...ids) {
+  assert.deepEqual(element('match-list').children.map(row => row.title), ids);
+}
+function selectRow(table, key) {
+  const row = element(table).children.find(candidate =>
+    candidate.querySelectorAll('.combination-match-filter')[0]?.dataset.combinationKey === key);
+  assert.ok(row, 'Expected a selectable row for ' + key);
+  row.fire('click');
+}
+function clearFilter(label) {
+  const chip = element('active-history-filters').children.find(button =>
+    button.attributes.get('aria-label') === 'Clear ' + label);
+  assert.ok(chip, 'Expected a clear button for ' + label);
+  chip.fire('click');
+}
+
+async function run() {
+  const rank = element('lobby-rank-filter');
+  rank.append(new Option('All Ranks', ''), new Option('Diamond+', 'diamond+'));
+  element('victory-filter').checked = true;
+  element('defeat-filter').checked = true;
+  for (const id of ['lobby-rank-sort', 'support-sort']) element(id).append(new Element());
+  element('draft-advisor').open = true;
+  const draftTab = element('draft-advisor-tab');
+  draftTab.parentElement = new Element();
+  element('recall-situation').value = 'draft';
+  const location = new URL('http://localhost/?draftAllies=Shen,,,Corki&draftEnemies=,JarvanIV');
+  const history = { replaceState(_state, _title, url) { location.href = url.href; } };
+  Object.assign(globalThis, { document, Option, fetch: fetchFixture, location, history });
+  const [, entry] = html.match(/<script type="module" src="\/([^"]+)"/);
+  await import(new URL(entry, publicDir));
+  const { readDraftPicks, saveDraftPicks } = await import('../public/features/draft-advisor/draft-advisor-view.js');
+  const champions = { ...draftChampions, Leona: { name: 'Leona' } };
+  const draftUrl = new URL('http://localhost/?view=test');
+  saveDraftPicks(draftUrl, ['Shen', '', '', 'Corki', 'Senna', '', 'JarvanIV', '', '', 'Leona']);
+  assert.deepEqual(readDraftPicks(new URL(draftUrl.href).searchParams, champions), {
+    allies: ['Shen', '', '', 'Corki'], enemies: ['', 'Jarvan IV', '', '', 'Leona'],
+  });
+  saveDraftPicks(draftUrl, []);
+  assert.equal(draftUrl.search, '?view=test');
+  await flushUpdates();
+  assert.equal(element('draft-teams').hidden, false, element('draft-status').textContent);
+  assert.equal(element('draft-allies-0-filter').value, 'Shen');
+  assert.equal(element('draft-allies-3-filter').value, 'Corki');
+  assert.equal(element('draft-allies-4-filter').value, 'Senna');
+  assert.equal(element('draft-enemies-1-filter').value, 'Jarvan IV');
+  element('draft-clear-all').fire('click');
+  assert.equal(location.search, '');
+  assert.equal(element('draft-enemies-1-filter').value, '');
+  element('recall-advisor-tab').fire('click');
+  assert.equal(element('recall-result').hidden, false);
+  assert.match(element('recall-plan').children[0].textContent, /Select an enemy champion/);
+  draftTab.fire('click');
+  assert.equal(element('recall-result').hidden, true);
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
+
+  rank.value = 'diamond+';
+  rank.fire('change');
+  const champion = element('opponent-filter');
+  champion.value = 'Nam';
+  champion.fire('input');
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'h', 'i');
+  champion.fire('keydown', { key: 'Enter' });
+  await flushUpdates();
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'i');
+
+  const cards = element('build-win-rates').querySelectorAll('.build-items-trigger');
+  const defensive = cards.find(card => card.textContent === 'Defensive Healer');
+  const healer = cards.find(card => card.textContent === 'Healer');
+  assert.equal(defensive.attributes.get('aria-pressed'), 'false');
+  defensive.fire('click');
+  await flushUpdates();
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f');
+  assert.equal(healer.disabled, false, 'Build cards remain available within the matchup');
+
+  element('first-item').fire('click');
+  selectRow('build-item-rows', 'first-item:6620');
+  element('boots').fire('click');
+  const steelcaps = element('build-rune-rows').children.find(row =>
+    row.querySelectorAll('.combination-match-filter')[0]?.dataset.combinationKey === 'item:3047');
+  assert.ok(steelcaps);
+  assert.equal(steelcaps.children[1].textContent, '1', 'Boot counts use the selected first item');
+  selectRow('build-rune-rows', 'item:3009');
+  element('support').fire('click');
+  selectRow('build-rune-rows', 'item:3869');
+  element('runes').fire('click');
+  selectRow('build-rune-rows', 'rune:' + JSON.stringify([8200, [8214, 8226, 8210, 8237], 8400, [8429, 8453], [5005, 5010, 5011]]));
+  element('core').fire('click');
+  expectHistory('a', 'b');
+  assert.equal(element('stat-matches').textContent, '2');
+  assert.equal(element('stat-winrate').textContent, '50%');
+  assert.equal(element('stat-kda').textContent, '5.00');
+  assert.equal(element('stat-support-impact').textContent, ((victoryScore + defeatScore) / 2).toFixed(1) + '%');
+  assert.equal(element('stat-rank').textContent, 'Diamond 3');
+  assert.equal(element('stat-rank-lp').textContent, '58 LP');
+
+  clearFilter('Boots');
+  expectHistory('a', 'b', 'd');
+  element('defeat-filter').checked = false;
+  element('defeat-filter').fire('change');
+  expectHistory('a', 'd');
+  assert.equal(element('stat-matches').textContent, '3', 'The result checkbox filters history independently of the match count');
+  assert.equal(element('stat-support-impact').textContent, victoryScore.toFixed(1) + '%');
+  element('victory-filter').checked = false;
+  element('victory-filter').fire('change');
+  expectHistory();
+  assert.equal(element('history-filter-empty').hidden, false);
+  clearFilter('No results selected');
+  expectHistory('a', 'b', 'd');
+
+  const rankSort = element('lobby-rank-sort');
+  rankSort.fire('click');
+  expectHistory('b', 'd', 'a');
+  rankSort.fire('click');
+  expectHistory('a', 'd', 'b');
+  rankSort.fire('click');
+  expectHistory('a', 'b', 'd');
+  console.log('Match filter regression checks passed.');
+}
+
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

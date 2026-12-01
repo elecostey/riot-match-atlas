@@ -1,0 +1,13 @@
+.recall-tabs{margin-block:12px}
+.recall-tabs button[aria-selected=true]{border-color:var(--gold);background:#e6c58a19;color:var(--text)}
+.recall-controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.recall-controls label{display:grid;gap:5px;font-size:12px}
+.recall-controls input,.recall-controls select{width:100%;min-height:36px;padding:6px 9px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);color-scheme:dark}
+.recall-plan{border:1px solid #293445;border-radius:8px;padding:14px}
+.recall-plan h5{font-size:15px;color:var(--gold)}
+.recall-opening{margin-bottom:16px}
+.recall-opening h6,.recall-recall-heading{font-size:13px;margin:10px 0 6px}
+.recall-opening .draft-rune-icons{margin-top:6px}
+.recall-plan p{margin-top:6px}
+.recall-plan ol{display:flex;flex-wrap:wrap;gap:8px 30px;margin:8px 0;padding-left:22px;font-size:13px}
+.recall-plan li img{width:24px;height:24px;margin-right:6px;vertical-align:middle}

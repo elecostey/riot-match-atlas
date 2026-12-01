@@ -1,0 +1,36 @@
+.stat-foot{color:#8290a6;font-size:11px}
+.match-item{display:inline-flex;align-items:center;min-height:32px;border:1px solid #354155;border-radius:4px;overflow:hidden;background:#111827;color:#aeb8c9;font-size:11px}
+.match-item img{display:block}
+.match-build--healer{color:#4ADE60}
+.match-build--defensive-healer{color:#C4D65A}
+.match-build--ad{color:#FF616B}
+.match-build--defensive-ad{color:#FF824D}
+.match-build--hybrid{color:#B594FF}
+.match-build--hybrid-healer{color:#45C6C2}
+.build-rate-positive{color:var(--green)}
+.build-rate-negative{color:var(--red)}
+.opponent-field{position:relative}
+.opponent-field [role=listbox]{
+  position:absolute;z-index:5;top:calc(100% + 4px);inset-inline:0;
+  max-height:33vh;max-height:33dvh;overflow:auto;overscroll-behavior:contain;
+  margin:0;padding:4px;list-style:none;border:1px solid #354155;border-radius:7px;
+  background:#0d121d;box-shadow:0 8px 20px #0008;
+}
+.opponent-field [role=listbox] [role=option]{
+  padding:8px 10px;border-radius:4px;color:var(--text);
+  font-size:13px;font-weight:500;letter-spacing:normal;cursor:pointer;
+}
+.opponent-field [role=listbox] [role=option]:hover,
+.opponent-field [role=listbox] [aria-selected=true]{background:#e6c58a19;color:var(--text)}
+.matchup-icon{position:relative;display:grid;place-items:center;width:30px;height:30px;overflow:hidden;border:1px solid #354155;border-radius:5px;background:#192435;color:var(--text);font-size:10px;text-transform:uppercase}
+.matchup-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.match-runes{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px}
+.rune-group{display:flex;align-items:center;gap:2px}
+.rune-group + .rune-group{border-left:1px solid #354155;padding-left:6px}
+.rune-icon{position:relative;display:grid;place-items:center;width:20px;height:20px;overflow:hidden;border-radius:50%;background:#192435;color:#aeb8c9;font-size:10px}
+.rune-icon.rune-keystone{width:26px;height:26px}
+.rune-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#192435}
+.build-item-categories{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.build-item-categories button{padding:5px 10px;border:1px solid #354155;border-radius:6px;background:#111827;color:#aeb8c9;font:inherit;font-size:12px;line-height:16px;cursor:pointer}
+.build-item-categories button[aria-pressed=true]{border-color:var(--gold);background:#e6c58a19;color:var(--text)}
+.build-item-categories button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
