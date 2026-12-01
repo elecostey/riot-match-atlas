@@ -2,7 +2,7 @@
 // Checks that points stay within their limits and missing opponents leave no score.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calculateSupportComparison } from '../public/features/support-impact/scoring.js';
+import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 const fixtures = JSON.parse(readFileSync(new URL('./support-impact-fixtures.json', import.meta.url), 'utf8'));
 
 for (const { match, summary, points } of fixtures) {

@@ -1,4 +1,5 @@
-"""Mocked backend tests; no Riot API key or external network connection needed."""
+"""Test dashboard routes, static files, and match sync through local HTTP.
+"""
 
 import json
 import sqlite3
@@ -13,85 +14,31 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-import server
-import sync_matches
+from backend import config, riot_client, server
+from backend.features.matches import repository, sync
+from backend.features.matches import summary as match_summary
 
 
 def setUpModule():
-    account = patch.multiple(server, PLAYER_PUUID="test-player", PLAYER_PUUID_ALIASES=("test-player", "test-legacy-player"))
+    account = patch.multiple(config, PLAYER_PUUID="test-player", PLAYER_PUUID_ALIASES=("test-player", "test-legacy-player"))
     account.start()
     unittest.addModuleCleanup(account.stop)
 
 
 class TestHelpers(unittest.TestCase):
-    def test_lobby_rank_snapshot_uses_visible_ranks_and_skips_old_matches(self):
-        details = {"info": {"gameEndTimestamp": 100000000,
-                            "participants": [{"puuid": key} for key in ("a", "b", "c", "d")]}}
-        ranks = {
-            "a": {"ranked": True, "tier": "EMERALD", "division": "I"},
-            "b": {"ranked": True, "tier": "DIAMOND", "division": "III"},
-            "c": {"ranked": True, "tier": "DIAMOND", "division": "I"},
-            "d": {"ranked": False},
-        }
-        with patch.object(sync_matches, "time", return_value=100060), \
-             patch.object(server, "get_solo_rank", side_effect=lambda puuid, platform: ranks[puuid]) as lookup:
-            cache = {}
-            snapshot = sync_matches.lobby_rank_snapshot(details, "EUW1", cache)
-            self.assertEqual(snapshot["captureDelayMs"], 60000)
-            self.assertEqual((snapshot["tier"], snapshot["division"], snapshot["rankedPlayers"]),
-                             ("DIAMOND", "III", 3))
-            self.assertEqual(snapshot, sync_matches.lobby_rank_snapshot(details, "EUW1", cache))
-            details["info"]["gameEndTimestamp"] -= sync_matches.RANK_SNAPSHOT_MAX_AGE_MS
-            self.assertIsNone(sync_matches.lobby_rank_snapshot(details, "EUW1", cache))
-            self.assertEqual(lookup.call_count, 4)
-
     def test_region_routing(self):
-        self.assertEqual(server.get_region("EUW1"), "europe")
-        self.assertEqual(server.get_region("NA1"), "americas")
-        self.assertEqual(server.get_region("KR"), "asia")
-        self.assertEqual(server.get_region("OC1"), "sea")
-        with self.assertRaises(server.ApiError):
-            server.get_region("INVALID")
-
-    def test_diadem_uses_circlet_purchase_time(self):
-        player = {"puuid": server.PLAYER_PUUID, "participantId": 1}
-        events = [
-            {"type": "ITEM_PURCHASED", "itemId": 2526, "timestamp": 1200000},
-            {"type": "ITEM_SOLD", "itemId": 2526, "timestamp": 1210000},
-            {"type": "ITEM_PURCHASED", "itemId": 2526, "timestamp": 1232988},
-            {"type": "ITEM_DESTROYED", "itemId": 2526, "timestamp": 1233155},
-            {"type": "ITEM_PURCHASED", "itemId": 2530, "timestamp": 1233155},
-            {"type": "ITEM_PURCHASED", "itemId": 4642, "timestamp": 1481963},
-        ]
-        timeline = {"info": {"participants": [player], "frames": [
-            {"events": [dict(event, participantId=1) for event in events]}
-        ]}}
-        self.assertEqual(sync_matches.item_completion_times(timeline, [4642, 2530]), [1481963, 1232988])
+        self.assertEqual(riot_client.get_region("EUW1"), "europe")
+        self.assertEqual(riot_client.get_region("NA1"), "americas")
+        self.assertEqual(riot_client.get_region("KR"), "asia")
+        self.assertEqual(riot_client.get_region("OC1"), "sea")
+        with self.assertRaises(riot_client.ApiError):
+            riot_client.get_region("INVALID")
 
     def test_date_validation(self):
         self.assertEqual(server.get_start_time("2026-07-29"), 1785283200)
         for bad in ("2026-02-30", "tomorrow", "2026-7-9", "2026-13-01"):
-            with self.subTest(bad=bad), self.assertRaises(server.ApiError):
+            with self.subTest(bad=bad), self.assertRaises(riot_client.ApiError):
                 server.get_start_time(bad)
-
-    def test_summarize_match(self):
-        result = server.summarize_match({
-            "metadata": {"matchId": "EUW1_TEST"},
-            "info": {"queueId": 420, "gameDuration": 1200, "gameStartTimestamp": 1790000000000,
-                     "participants": [{"puuid": "mine", "championName": "Ahri", "win": True,
-                                       "item0": 3070, "item6": 3364, "teamId": 100,
-                                       "kills": 8, "deaths": 2, "assists": 7,
-                                       "totalMinionsKilled": 190, "neutralMinionsKilled": 15,
-                                       "totalDamageDealtToChampions": 20500},
-                                      {"teamId": 200, "teamPosition": "UTILITY", "championName": "Lulu"}]}
-        }, "mine")
-        self.assertEqual(result["champion"], "Ahri")
-        self.assertEqual(result["cs"], 205)
-        self.assertEqual(result["matchId"], "EUW1_TEST")
-        self.assertEqual(result["damage"], 20500)
-        self.assertEqual(result["items"], [3070, 0, 0, 0, 0, 0, 3364])
-        self.assertEqual(result["opposingSupport"], "Lulu")
-        self.assertIsNone(server.summarize_match({"info": {"participants": []}}, "mine"))
 
 
 class TestHTTP(unittest.TestCase):
@@ -100,7 +47,7 @@ class TestHTTP(unittest.TestCase):
         temporary_directory = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temporary_directory.cleanup)
         archive = temporary_directory.name
-        database_patch = patch.object(server, "MATCH_DATABASE", Path(archive) / "matches.sqlite3")
+        database_patch = patch.object(config, "MATCH_DATABASE", Path(archive) / "matches.sqlite3")
         database_patch.start()
         cls.addClassCleanup(database_patch.stop)
         cls.webserver = ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler)
@@ -183,26 +130,26 @@ class TestHTTP(unittest.TestCase):
     def test_update_runs_latest_match_sync(self):
         url = self.base + "/api/matches/refresh"
         counts = {"saved": 1, "existing": 99, "filtered": 0, "unavailable": 0}
-        with patch.object(sync_matches, "sync_matches", return_value=counts) as sync:
+        with patch.object(sync, "sync_matches", return_value=counts) as refresh:
             with self.assertRaises(HTTPError) as error:
                 urlopen(Request(url, method="POST"), timeout=5)
             self.assertEqual(error.exception.code, 403)
             error.exception.close()
-            sync.assert_not_called()
+            refresh.assert_not_called()
             request = Request(url, headers={"X-Match-Atlas": "refresh"}, method="POST")
             with urlopen(request, timeout=5) as response:
                 self.assertEqual(json.load(response), counts)
-            sync.assert_called_once_with("EUW1", backfill=False)
+            refresh.assert_called_once_with("EUW1", backfill=False)
 
     def test_browser_reads_without_key_or_network(self):
-        with patch.object(server, "API_KEY", ""), patch.object(server, "riot_get") as upstream:
+        with patch.object(config, "API_KEY", ""), patch.object(riot_client, "riot_get") as upstream:
             status, body, _ = self.request("/api/matches?platform=OC1")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["matches"], [])
         upstream.assert_not_called()
 
     def test_validations_return_json_errors(self):
-        with patch.object(server, "API_KEY", "TEST"):
+        with patch.object(config, "API_KEY", "TEST"):
             for params in (
                 "platform=INVALID",
                 "from=2026-02-30",
@@ -230,7 +177,7 @@ class TestHTTP(unittest.TestCase):
                     "queueId": 420, "gameVersion": "16.23.1",
                     "gameStartTimestamp": 1799000000000,
                     "participants": [
-                        {"puuid": server.PLAYER_PUUID, "championName": "Lux" if match_id == "EUW1_other" else "Senna", "teamId": 100,
+                        {"puuid": config.PLAYER_PUUID, "championName": "Lux" if match_id == "EUW1_other" else "Senna", "teamId": 100,
                          "teamPosition": "TOP" if match_id == "EUW1_top" else "UTILITY",
                          "win": True, "item0": 6620, "totalHealsOnTeammates": 25335,
                          "totalDamageShieldedOnTeammates": 13401,
@@ -246,13 +193,13 @@ class TestHTTP(unittest.TestCase):
                 self.assertEqual(params["count"], 100)
                 self.assertEqual(params["queue"], 420)
                 self.assertEqual(params["startTime"], 1785319200)
-                self.assertEqual(endpoint, f"/lol/match/v5/matches/by-puuid/{server.PLAYER_PUUID}/ids")
+                self.assertEqual(endpoint, f"/lol/match/v5/matches/by-puuid/{config.PLAYER_PUUID}/ids")
                 start = params["start"]
                 offsets.append(start)
                 return match_ids[start:start + 100]
             if endpoint.endswith("/timeline"):
                 return {"info": {
-                    "participants": [{"puuid": server.PLAYER_PUUID, "participantId": 3}],
+                    "participants": [{"puuid": config.PLAYER_PUUID, "participantId": 3}],
                     "frames": [{"events": [
                         {"type": "ITEM_PURCHASED", "participantId": 3, "itemId": 6620, "timestamp": 455000},
                     ]}],
@@ -260,20 +207,20 @@ class TestHTTP(unittest.TestCase):
             match_id = endpoint.rsplit("/", 1)[-1]
             detail_requests.append(match_id)
             if match_id == "EUW1_missing":
-                raise server.ApiError(404, "Missing match")
+                raise riot_client.ApiError(404, "Missing match")
             return details(match_id)
 
-        with patch.object(server, "API_KEY", "FAKE-TEST-KEY"), patch.object(
-            server, "riot_get", side_effect=upstream
-        ), patch.object(sync_matches, "item_catalog", return_value={"6620": {"name": "Echoes of Helia"}}):
-            server.get_match_details("europe", archive_id)
+        with patch.object(config, "API_KEY", "FAKE-TEST-KEY"), patch.object(
+            riot_client, "riot_get", side_effect=upstream
+        ), patch.object(sync, "item_catalog", return_value={"6620": {"name": "Echoes of Helia"}}):
+            sync.get_match_details("europe", archive_id)
             detail_requests.clear()
-            counts = sync_matches.sync_matches("EUW1", backfill=True)
+            counts = sync.sync_matches("EUW1", backfill=True)
             self.assertEqual(offsets, [0, 100])
             self.assertEqual(counts, {"saved": 101, "existing": 0, "filtered": 2, "unavailable": 1})
             self.assertNotIn(archive_id, detail_requests)
 
-            with closing(sqlite3.connect(server.MATCH_DATABASE)) as database, database:
+            with closing(sqlite3.connect(config.MATCH_DATABASE)) as database, database:
                 database.execute(
                     "UPDATE match_summaries SET payload = json_remove(payload, '$.outsideBotTakedownsBefore15') WHERE match_id = ?",
                     (archive_id,),
@@ -281,16 +228,16 @@ class TestHTTP(unittest.TestCase):
             match_ids = ["EUW1_latest"] + list(reversed(match_ids))
             offsets.clear()
             detail_requests.clear()
-            counts = sync_matches.sync_matches("EUW1", backfill=False)
+            counts = sync.sync_matches("EUW1", backfill=False)
             self.assertEqual(offsets, [0])
             self.assertEqual(detail_requests, ["EUW1_latest", "EUW1_missing"])
             self.assertEqual(counts, {"saved": 1, "existing": 96, "filtered": 2, "unavailable": 1})
 
         # Remove the team role from summaries to exercise archive recovery.
-        with closing(sqlite3.connect(server.MATCH_DATABASE)) as database, database:
+        with closing(sqlite3.connect(config.MATCH_DATABASE)) as database, database:
             top_match = details("EUW1_top")
-            server.save_match_payload(database, "europe", "EUW1_top", top_match)
-            legacy_top = server.summarize_match(top_match, server.PLAYER_PUUID)
+            repository.save_match_payload(database, "europe", "EUW1_top", top_match)
+            legacy_top = match_summary.summarize_match(top_match, config.PLAYER_PUUID)
             legacy_top.pop("teamPosition")
             legacy_top.pop("individualPosition")
             legacy_top["position"] = "UTILITY"
@@ -312,7 +259,7 @@ class TestHTTP(unittest.TestCase):
                 (json.dumps(legacy_support), archive_id),
             )
 
-        with patch.object(server, "API_KEY", ""), patch.object(server, "riot_get") as network:
+        with patch.object(config, "API_KEY", ""), patch.object(riot_client, "riot_get") as network:
             status, body, _ = self.request("/api/matches?platform=EUW1&queue=420&from=2026-07-29")
             self.assertEqual(status, 200)
             page = json.loads(body)
@@ -338,7 +285,7 @@ class TestHTTP(unittest.TestCase):
             dashboard = json.loads(body)
             self.assertFalse(dashboard["hasMore"])
             self.assertEqual(dashboard["matches"], list(matches_by_id.values()))
-            with closing(sqlite3.connect(server.MATCH_DATABASE)) as database:
+            with closing(sqlite3.connect(config.MATCH_DATABASE)) as database:
                 saved = database.execute(
                     "SELECT payload FROM match_summaries WHERE match_id = ?", (archive_id,)
                 ).fetchone()

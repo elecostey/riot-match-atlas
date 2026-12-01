@@ -4,7 +4,7 @@
 // Checks that saved draft links restore picks and the Recall tab opens.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { calculateSupportComparison } from '../public/features/support-impact/scoring.js';
+import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 const supportFixtures = JSON.parse(readFileSync(new URL('./support-impact-fixtures.json', import.meta.url), 'utf8'));
 
 class Element {
@@ -96,8 +96,8 @@ function element(id) {
   return elements.get(id);
 }
 
-const publicDir = new URL('../public/', import.meta.url);
-const html = readFileSync(new URL('index.html', publicDir), 'utf8');
+const frontendDir = new URL('../frontend/', import.meta.url);
+const html = readFileSync(new URL('index.html', frontendDir), 'utf8');
 const tabs = new Map(['item', 'secondary'].map(group => [group,
   [...html.matchAll(new RegExp(`data-${group}-category="([^"]+)"`, 'g'))].map(([, category]) => {
     const button = element(category);
@@ -133,9 +133,9 @@ async function fetchFixture(url) {
 const requests = [];
 const flushUpdates = () => new Promise(resolve => setImmediate(resolve));
 async function loadPage(file) {
-  const markup = readFileSync(new URL(file, publicDir), 'utf8');
+  const markup = readFileSync(new URL(file, frontendDir), 'utf8');
   const [, entry] = markup.match(/<script type="module" src="\/([^"]+)"/);
-  await import(new URL(entry, publicDir));
+  await import(new URL(entry, frontendDir));
   await flushUpdates();
 }
 function expectHistory(...ids) {
@@ -170,7 +170,7 @@ async function run() {
   await loadPage('draft.html');
   assert.ok(requests.some(url => url.endsWith('/realms/euw.json')));
   assert.ok(requests.every(url => !url.startsWith('/api/')));
-  const { readDraftPicks, saveDraftPicks } = await import('../public/features/draft-advisor/draft-advisor-view.js');
+  const { readDraftPicks, saveDraftPicks } = await import('../frontend/features/draft-advisor/draft-advisor-view.js');
   const champions = { ...draftChampions, Leona: { name: 'Leona' } };
   const draftUrl = new URL('http://localhost/?view=test');
   saveDraftPicks(draftUrl, ['Shen', '', '', 'Corki', 'Senna', '', 'JarvanIV', '', '', 'Leona']);

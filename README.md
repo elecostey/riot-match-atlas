@@ -16,9 +16,13 @@ account you want to track. The app uses Python’s standard library.
 3. Import your match history and start the server.
 
    ```bash
-   python sync_matches.py backfill
-   python server.py
+   python -m backend.commands.sync_matches backfill
+   python -m backend.server
    ```
 
 4. Open [Match Atlas on localhost](http://127.0.0.1:3000). Click **Update** to
    sync recent games.
+
+The app stores matches in `data/matches.sqlite3`. If you’re updating an
+older checkout, stop the app and move your existing `matches.sqlite3`
+from the project root into `data/` before starting it again.

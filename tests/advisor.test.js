@@ -1,7 +1,7 @@
 // Checks what the Draft Advisor recommends for the example matchups.
 // Uses a local item list and also checks champion traits, including crowd control.
 import assert from 'node:assert/strict';
-import { recommendSennaDraft, recommendPreferredSennaDraft, draftRecommendationMode, draftDamageEstimate, draftChampionTraits, completeDraftCrowdControl } from '../public/features/draft-advisor/draft-advisor.js';
+import { recommendSennaDraft, recommendPreferredSennaDraft, draftRecommendationMode, draftDamageEstimate, draftChampionTraits, completeDraftCrowdControl } from '../frontend/features/draft-advisor/draft-advisor.js';
 import drafts from './advisor-fixtures.js';
 
 const parsedFlay = ['Flay', 1.5, ['hard', 'slow']];

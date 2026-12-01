@@ -1,0 +1,174 @@
+"""Match Atlas: dependency-free Python backend for Riot Match-V5.
+
+Start with: python -m backend.server
+Serves the existing HTML/CSS/JS frontend plus GET /api/matches.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import threading
+from datetime import date, datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+from backend import config, riot_client
+from backend.features.matches import repository, sync
+from backend.riot_client import ApiError
+
+FRONTEND = config.ROOT / "frontend"
+
+STATIC_FILES = {
+    "/draft": ("draft.html", "text/html; charset=utf-8"),
+    "/draft.js": ("draft.js", "text/javascript; charset=utf-8"),
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/features/support-impact/scoring.js": ("features/support-impact/scoring.js", "text/javascript; charset=utf-8"),
+    "/features/support-impact/breakdown.js": ("features/support-impact/breakdown.js", "text/javascript; charset=utf-8"),
+    "/features/support-impact/support-impact.css": ("features/support-impact/support-impact.css", "text/css; charset=utf-8"),
+    "/features/match-filters/match-filters.js": ("features/match-filters/match-filters.js", "text/javascript; charset=utf-8"),
+    "/features/performance/performance.js": ("features/performance/performance.js", "text/javascript; charset=utf-8"),
+    "/features/performance/performance-view.js": ("features/performance/performance-view.js", "text/javascript; charset=utf-8"),
+    "/features/performance/performance.css": ("features/performance/performance.css", "text/css; charset=utf-8"),
+    "/features/match-history/match-history.js": ("features/match-history/match-history.js", "text/javascript; charset=utf-8"),
+    "/features/match-history/match-history.css": ("features/match-history/match-history.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/shared/league-ui.js": ("shared/league-ui.js", "text/javascript; charset=utf-8"),
+    "/shared/league-items.js": ("shared/league-items.js", "text/javascript; charset=utf-8"),
+    "/shared/league-ui.css": ("shared/league-ui.css", "text/css; charset=utf-8"),
+    "/features/dashboard/dashboard.js": ("features/dashboard/dashboard.js", "text/javascript; charset=utf-8"),
+    "/features/dashboard/dashboard.css": ("features/dashboard/dashboard.css", "text/css; charset=utf-8"),
+    "/features/dashboard/overview.js": ("features/dashboard/overview.js", "text/javascript; charset=utf-8"),
+    "/draft-advisor.js": ("features/draft-advisor/draft-advisor.js", "text/javascript; charset=utf-8"),
+    "/recall-advisor.js": ("features/recall-advisor/recall-advisor.js", "text/javascript; charset=utf-8"),
+    "/features/draft-advisor/draft-advisor.js": ("features/draft-advisor/draft-advisor.js", "text/javascript; charset=utf-8"),
+    "/features/draft-advisor/draft-advisor-view.js": ("features/draft-advisor/draft-advisor-view.js", "text/javascript; charset=utf-8"),
+    "/features/draft-advisor/draft-advisor.css": ("features/draft-advisor/draft-advisor.css", "text/css; charset=utf-8"),
+    "/features/recall-advisor/recall-advisor.js": ("features/recall-advisor/recall-advisor.js", "text/javascript; charset=utf-8"),
+    "/features/recall-advisor/recall-advisor-view.js": ("features/recall-advisor/recall-advisor-view.js", "text/javascript; charset=utf-8"),
+    "/features/recall-advisor/recall-advisor.css": ("features/recall-advisor/recall-advisor.css", "text/css; charset=utf-8"),
+    "/styles.css": ("styles.css", "text/css; charset=utf-8"),
+}
+for tier in ("iron", "bronze", "silver", "gold", "platinum", "emerald", "diamond", "master", "grandmaster", "challenger"):
+    STATIC_FILES[f"/rank-emblems/{tier}.png"] = (f"rank-emblems/{tier}.png", "image/png")
+
+
+def get_start_time(value: str) -> int:
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ApiError(400, "Choose a valid starting date.")
+    try:
+        day = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ApiError(400, "Choose a valid starting date.") from exc
+    return int(datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp())
+
+
+def get_saved_matches(query: dict[str, list[str]]) -> dict:
+    platform = query.get("platform", ["EUW1"])[0].strip().upper()
+    cluster = riot_client.get_region(platform)
+    from_date = query.get("from", [""])[0].strip()
+    start_time = max(get_start_time(from_date), config.SEASON_START) if from_date else config.SEASON_START
+    start_value = query.get("start", ["0"])[0]
+    if not re.fullmatch(r"[0-9]{1,9}", start_value):
+        raise ApiError(400, "Invalid pagination offset.")
+    start = int(start_value)
+    queue = query.get("queue", [""])[0]
+    if queue and queue not in ("420", "440", "400", "450"):
+        raise ApiError(400, "Unsupported queue filter.")
+
+    page_size = None if query.get("all") == ["1"] else repository.MATCH_PAGE_SIZE
+    rows = []
+    if not queue or int(queue) == config.SOLO_QUEUE:
+        rows = repository.read_match_page(platform, cluster, start_time, start, page_size)
+    matches = rows[:page_size]
+    return {
+        "platform": platform, "matches": matches, "count": len(matches),
+        "nextStart": start + len(matches), "hasMore": page_size is not None and len(rows) > page_size,
+    }
+
+
+_refresh_lock = threading.Lock()
+
+
+class MatchAtlasHandler(BaseHTTPRequestHandler):
+    def send_json(self, status: int, data: dict) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        try:
+            url = urlsplit(self.path)
+            if url.path == "/" and {"draftAllies", "draftEnemies"} & parse_qs(
+                url.query, keep_blank_values=True
+            ).keys():
+                self.send_response(302)
+                self.send_header("Location", f"/draft?{url.query}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if url.path == "/api/rank":
+                self.send_json(200, riot_client.get_solo_rank())
+                return
+            if url.path == "/api/matches":
+                query = parse_qs(url.query, keep_blank_values=True)
+                self.send_json(200, get_saved_matches(query))
+                return
+            if url.path not in STATIC_FILES:
+                raise ApiError(404, "Page not found.")
+            file_name, content_type = STATIC_FILES[url.path]
+            body = (FRONTEND / file_name).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+        except ApiError as exc:
+            self.send_json(exc.status, {"error": str(exc)})
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            self.send_json(500, {"error": "Unexpected server error."})
+
+    def do_POST(self) -> None:
+        if self.path != "/api/matches/refresh":
+            self.send_json(405, {"error": "This route does not support POST."})
+            return
+        if self.headers.get("X-Match-Atlas") != "refresh":
+            self.send_json(403, {"error": "Use the Update button to start a refresh."})
+            return
+        if not _refresh_lock.acquire(blocking=False):
+            self.send_json(409, {"error": "A match update is already in progress."})
+            return
+        try:
+            try:
+                counts = sync.sync_matches("EUW1", backfill=False)
+            except ApiError as exc:
+                self.send_json(exc.status, {"error": str(exc)})
+                return
+            except (OSError, ValueError, sqlite3.Error):
+                self.send_json(502, {"error": "Match update interrupted. Any matches already saved are still in SQLite."})
+                return
+            self.send_json(200, counts)
+        finally:
+            _refresh_lock.release()
+
+
+def run() -> None:
+    with ThreadingHTTPServer((config.HOST, config.PORT), MatchAtlasHandler) as server:
+        print(f"Match Atlas available at http://{config.HOST}:{server.server_port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nStopping Match Atlas.")
+
+
+if __name__ == "__main__":
+    run()

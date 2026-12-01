@@ -21,7 +21,7 @@
 ## Code Readability and Documentation
 
 - Use descriptive names and readable implementations.
-- Every new JavaScript file must start with a short, multiline comment in plain language.
+- Every new JavaScript and Python file must start with a short, multiline explanation in plain language. Use a comment in JavaScript and a module docstring in Python.
 - Name the specific rules, calculations, or controls handled in the file. Use names from the app so readers can quickly find where to make a change.
 - When related files work together, say which file does the calculation and which file shows or uses the result.
 - Keep comment lines short enough to read without horizontal scrolling.
