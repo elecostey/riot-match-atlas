@@ -15,6 +15,73 @@ export function initializeDashboard() {
   const notice = byId('notice');
   const resumeButton = byId('resume-btn');
   const updateButton = byId('update-btn');
+  const setupPanel = byId('account-setup');
+  const setupForm = byId('setup-form');
+  const setupFields = byId('setup-account-fields');
+  const setupPlatform = byId('setup-platform');
+  const setupSubmit = byId('setup-submit');
+  const setupStatus = byId('setup-status');
+  let setupPoll;
+
+  function showSetup(status) {
+    clearTimeout(setupPoll);
+    setupPanel.hidden = status.ready;
+    results.hidden = !status.ready;
+    updateButton.hidden = !status.ready;
+    if (status.ready) return;
+
+    if (!setupPlatform.childElementCount) {
+      for (const platform of status.platforms) {
+        const option = document.createElement('option');
+        option.value = option.textContent = platform;
+        setupPlatform.appendChild(option);
+      }
+      setupPlatform.value = status.platform;
+    }
+    const running = status.phase === 'starting' || status.phase === 'importing';
+    setupFields.hidden = status.configured;
+    setupSubmit.disabled = running || !status.keyConfigured;
+    setupSubmit.textContent = running ? 'Importing...' : status.configured ? 'Continue import' : 'Import matches';
+    setupStatus.textContent = status.error || (!status.keyConfigured
+      ? 'Set RIOT_API_KEY in .env and restart the server.'
+      : status.phase === 'starting' ? 'Checking your Riot account...'
+        : status.phase === 'importing' ? `${status.checked} games checked · ${status.saved} Senna matches saved this run`
+          : 'Imports ranked Solo/Duo games played as Senna support this season.');
+    if (running) setupPoll = setTimeout(pollSetup, 1500);
+  }
+
+  async function pollSetup() {
+    try {
+      const response = await fetch('/api/setup');
+      if (!response.ok) throw new Error();
+      const status = await response.json();
+      if (status.ready) {
+        if (!await load()) throw new Error();
+      } else showSetup(status);
+    } catch {
+      setupStatus.textContent = 'Waiting for the local server...';
+      setupPoll = setTimeout(pollSetup, 3000);
+    }
+  }
+
+  setupForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    setupSubmit.disabled = true;
+    try {
+      const response = await fetch('/api/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'setup' },
+        body: JSON.stringify({ riotId: byId('setup-riot-id').value, platform: setupPlatform.value }),
+      });
+      const status = await response.json();
+      if (!response.ok) throw new Error(status.error);
+      if (status.ready) await load();
+      else showSetup(status);
+    } catch (error) {
+      setupStatus.textContent = error.message || 'Could not start the import.';
+      setupSubmit.disabled = false;
+    }
+  });
 
   const state = {
     matches: [],
@@ -93,6 +160,15 @@ export function initializeDashboard() {
       catch { throw new Error(`Server returned an unexpected response (HTTP ${response.status}).`); }
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.hasMore) throw new Error('Restart the local server to load all saved matches.');
+      if (payload.setup) {
+        showSetup(payload.setup);
+        if (!payload.setup.ready) {
+          setNotice('');
+          return false;
+        }
+      }
+      if (!state.complete) void loadSoloRank();
+      results.hidden = false;
 
       const scores = new Map();
       const comparisons = new Map();
@@ -151,7 +227,5 @@ export function initializeDashboard() {
     }
   });
 
-  results.hidden = false;
-  void loadSoloRank();
   void load();
 }

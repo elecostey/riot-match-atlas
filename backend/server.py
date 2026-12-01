@@ -9,13 +9,12 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-import threading
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from backend import config, riot_client
-from backend.features.matches import repository, sync
+from backend.features.matches import repository, setup, sync
 from backend.riot_client import ApiError
 
 FRONTEND = config.ROOT / "frontend"
@@ -65,7 +64,7 @@ def get_start_time(value: str) -> int:
 
 
 def get_saved_matches(query: dict[str, list[str]]) -> dict:
-    platform = query.get("platform", ["EUW1"])[0].strip().upper()
+    platform = query.get("platform", [config.PLAYER_PLATFORM])[0].strip().upper()
     cluster = riot_client.get_region(platform)
     from_date = query.get("from", [""])[0].strip()
     start_time = max(get_start_time(from_date), config.SEASON_START) if from_date else config.SEASON_START
@@ -86,9 +85,6 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
         "platform": platform, "matches": matches, "count": len(matches),
         "nextStart": start + len(matches), "hasMore": page_size is not None and len(rows) > page_size,
     }
-
-
-_refresh_lock = threading.Lock()
 
 
 class MatchAtlasHandler(BaseHTTPRequestHandler):
@@ -114,11 +110,14 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             if url.path == "/api/rank":
-                self.send_json(200, riot_client.get_solo_rank())
+                self.send_json(200, riot_client.get_solo_rank(platform=config.PLAYER_PLATFORM))
+                return
+            if url.path == "/api/setup":
+                self.send_json(200, setup.status())
                 return
             if url.path == "/api/matches":
                 query = parse_qs(url.query, keep_blank_values=True)
-                self.send_json(200, get_saved_matches(query))
+                self.send_json(200, {**get_saved_matches(query), "setup": setup.status()})
                 return
             if url.path not in STATIC_FILES:
                 raise ApiError(404, "Page not found.")
@@ -138,18 +137,21 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": "Unexpected server error."})
 
     def do_POST(self) -> None:
+        if self.path == "/api/setup":
+            self.start_setup()
+            return
         if self.path != "/api/matches/refresh":
             self.send_json(405, {"error": "This route does not support POST."})
             return
         if self.headers.get("X-Match-Atlas") != "refresh":
             self.send_json(403, {"error": "Use the Update button to start a refresh."})
             return
-        if not _refresh_lock.acquire(blocking=False):
+        if not setup.sync_lock.acquire(blocking=False):
             self.send_json(409, {"error": "A match update is already in progress."})
             return
         try:
             try:
-                counts = sync.sync_matches("EUW1", backfill=False)
+                counts = sync.sync_matches(config.PLAYER_PLATFORM, backfill=False)
             except ApiError as exc:
                 self.send_json(exc.status, {"error": str(exc)})
                 return
@@ -158,7 +160,25 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 return
             self.send_json(200, counts)
         finally:
-            _refresh_lock.release()
+            setup.sync_lock.release()
+
+    def start_setup(self):
+        try:
+            if self.headers.get("X-Match-Atlas") != "setup":
+                raise ApiError(403, "Use the dashboard to start the import.")
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 2048:
+                    raise ValueError()
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise ValueError()
+            except ValueError as exc:
+                raise ApiError(400, "Invalid setup request.") from exc
+            setup.start(body.get("riotId"), body.get("platform"))
+            self.send_json(202, setup.status())
+        except ApiError as exc:
+            self.send_json(exc.status, {"error": str(exc)})
 
 
 def run() -> None:

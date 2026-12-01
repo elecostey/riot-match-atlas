@@ -7,14 +7,14 @@ import argparse
 import sqlite3
 from urllib.error import URLError
 
-from backend import riot_client
+from backend import config, riot_client
 from backend.features.matches import sync
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("backfill", "refresh", "timelines"))
-    parser.add_argument("--platform", default="EUW1", type=str.upper)
+    parser.add_argument("--platform", default=config.PLAYER_PLATFORM, type=str.upper)
     args = parser.parse_args()
     try:
         if args.mode == "timelines":

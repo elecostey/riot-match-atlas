@@ -129,9 +129,11 @@ function Option(label, value) {
   return Object.assign(new Element(label), { value });
 }
 
+let dashboardMatches = matches;
 async function fetchFixture(url) {
   requests.push(url);
-  if (url === '/api/matches?all=1') return { ok: true, json: async () => ({ matches }) };
+  if (url === '/api/matches?all=1') return { ok: true, json: async () => ({ matches: dashboardMatches }) };
+  if (url === '/api/matches/refresh') return { ok: true, json: async () => ({ saved: 0 }) };
   if (url === '/api/rank') return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
   if (url.endsWith('/realms/euw.json')) return { ok: true, json: async () => ({ n: { champion: '16.23.1', item: '16.23.1' } }) };
   if (url.endsWith('/champion.json')) return { ok: true, json: async () => ({ data: draftChampions }) };
@@ -272,6 +274,23 @@ async function run() {
   expectHistory('a', 'd', 'b');
   rankSort.fire('click');
   expectHistory('a', 'b', 'd');
+
+  dashboardMatches = matches.map(match => ({ ...match, importedLobbyRank: null }));
+  element('update-btn').fire('click');
+  await flushUpdates();
+  assert.equal(rankSort.hidden, true);
+  assert.equal(element('lobby-rank-control').hidden, true);
+  assert.equal(element('match-list').querySelectorAll('.lobby-rank-cell').length, 0);
+  assert.equal(rank.value, '');
+
+  dashboardMatches[0].lobbyRank = { tier: 'DIAMOND', division: 'IV' };
+  element('update-btn').fire('click');
+  await flushUpdates();
+  assert.equal(rankSort.hidden, false);
+  assert.equal(element('lobby-rank-control').hidden, false);
+  rank.value = 'diamond+';
+  rank.fire('change');
+  expectHistory('a');
   console.log('Match filter regression checks passed.');
 }
 

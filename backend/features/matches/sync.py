@@ -216,7 +216,7 @@ def save_match(database, cluster, match_id, season_start, rank_cache=None):
     return "existing"
 
 
-def sync_matches(platform, backfill):
+def sync_matches(platform, backfill, *, on_progress=None):
     if not config.API_KEY:
         raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env before syncing.")
     if not config.PLAYER_PUUID:
@@ -238,6 +238,8 @@ def sync_matches(platform, backfill):
             for match_id in ids:
                 outcome = save_match(database, cluster, match_id, season_start, rank_cache)
                 counts[outcome] += 1
+                if on_progress:
+                    on_progress(sum(counts.values()), counts["saved"])
                 if outcome == "unavailable":
                     print(f"Match unavailable: {match_id}", flush=True)
                 if outcome == "saved" and counts["saved"] % 20 == 0:

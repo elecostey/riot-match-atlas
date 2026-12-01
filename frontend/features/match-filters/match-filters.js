@@ -25,7 +25,8 @@ function selectMatchupMatches(matches, championSelections, rank) {
   const matchupMatches = matches.filter(match => {
     if (!matchesChampions(match)) return false;
     if (!rank) return true;
-    const tier = match.importedLobbyRank?.split(' ')[0].toLowerCase();
+    const tier = (match.importedLobbyRank?.trim().split(/\s+/)[0]
+      || (!match.lobbyRank?.historical ? match.lobbyRank?.tier : ''))?.toLowerCase();
     return rank === 'platinum-and-below' ? !higherTiers.includes(tier) : allowedTiers.includes(tier);
   });
   return { matches: matchupMatches, filtered: Boolean(queries.length || rank), hasChampionFilter: Boolean(queries.length) };

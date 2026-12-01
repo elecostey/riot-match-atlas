@@ -1,5 +1,6 @@
 """Load project settings from the environment and the root .env file."""
 
+import json
 import os
 import re
 from datetime import datetime, timezone
@@ -42,3 +43,23 @@ PLAYER_PUUID_ALIASES = tuple(filter(None, (
     PLAYER_PUUID, os.environ.get("RIOT_LEGACY_PLAYER_PUUID", "").strip(),
 )))
 PORT = int(os.environ.get("PORT", "3000"))
+PLAYER_PLATFORM = "EUW1"
+
+
+def read_setup_account():
+    path = MATCH_DATABASE.with_name("match-atlas-account.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def use_setup_account(account):
+    global PLAYER_PUUID, PLAYER_PUUID_ALIASES, PLAYER_PLATFORM
+    PLAYER_PUUID = account["puuid"]
+    PLAYER_PUUID_ALIASES = tuple(filter(None, (
+        PLAYER_PUUID, os.environ.get("RIOT_LEGACY_PLAYER_PUUID", "").strip(),
+    )))
+    PLAYER_PLATFORM = account["platform"]
+
+
+saved_account = read_setup_account()
+if saved_account and (not PLAYER_PUUID or PLAYER_PUUID == saved_account.get("puuid")):
+    use_setup_account(saved_account)

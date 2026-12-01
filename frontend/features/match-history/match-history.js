@@ -14,12 +14,14 @@ export function createMatchHistory({
   const matchList = byId('match-list');
   const victoryFilter = byId('victory-filter');
   const lobbyRankFilter = byId('lobby-rank-filter');
+  const lobbyRankControl = byId('lobby-rank-control');
   const defeatFilter = byId('defeat-filter');
   const previousMatchesButton = byId('previous-matches');
   const nextMatchesButton = byId('next-matches');
   const historyPageSize = 20;
   const supportSortButton = byId('support-sort');
   const lobbyRankSortButton = byId('lobby-rank-sort');
+  let hasLobbyRanks = false;
   let historyPage = 0;
   let historySort = null;
   let matchRows = new Map();
@@ -94,8 +96,8 @@ export function createMatchHistory({
     }
     const snapshot = !m.importedLobbyRank && !m.lobbyRank?.historical ? m.lobbyRank : null;
     const rankLabel = m.importedLobbyRank || (snapshot ? visibleRankLabel(snapshot) : '—');
-    const rankCell = makeCell(row, 'lobby-rank-cell', rankLabel);
-    if (snapshot) {
+    const rankCell = hasLobbyRanks ? makeCell(row, 'lobby-rank-cell', rankLabel) : null;
+    if (rankCell && snapshot?.tier) {
       rankCell.title = `${snapshot.rankedPlayers} of ${snapshot.players} players ranked in Solo/Duo at sync. Captured ${new Date(snapshot.capturedAt).toLocaleString()}.`;
       if (Number.isFinite(snapshot.captureDelayMs)) {
         const minutes = Math.floor(snapshot.captureDelayMs / 60000);
@@ -287,6 +289,17 @@ export function createMatchHistory({
   nextMatchesButton.addEventListener('click', () => changeHistoryPage(1));
 
   function refresh() {
+    hasLobbyRanks = state.matches.some(match => lobbyRankSortValue(match) !== null);
+    lobbyRankControl.hidden = !hasLobbyRanks;
+    lobbyRankSortButton.hidden = !hasLobbyRanks;
+    if (!hasLobbyRanks) {
+      lobbyRankFilter.value = '';
+      if (historySort?.column[0] === lobbyRankSortButton) {
+        historySort = null;
+        applyHistorySort();
+      }
+    }
+    updateSortControls();
     for (const filter of championFilters) filter.refresh();
     byId('history-subtitle').textContent = state.complete
       ? 'All available games in this range have been checked'
@@ -295,7 +308,7 @@ export function createMatchHistory({
 
   function updateSortControls() {
     supportSortButton.disabled = state.loading || !state.complete || state.supportScores.size === 0;
-    lobbyRankSortButton.disabled = state.loading || !state.complete;
+    lobbyRankSortButton.disabled = !hasLobbyRanks || state.loading || !state.complete;
   }
 
   return {

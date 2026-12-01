@@ -49,6 +49,17 @@
         </div>
       </section>
 
+      <section id="account-setup" class="panel account-setup" aria-labelledby="setup-heading" hidden>
+        <h2 id="setup-heading">Import your Senna matches</h2>
+        <form id="setup-form">
+          <div id="setup-account-fields" class="setup-fields">
+            <label>Riot ID <input id="setup-riot-id" placeholder="GameName#TagLine" maxlength="100"></label>
+            <label>Server <select id="setup-platform"></select></label>
+          </div>
+          <button id="setup-submit" class="secondary-btn" type="submit">Import matches</button>
+        </form>
+        <p id="setup-status" role="status" aria-live="polite"></p>
+      </section>
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
         <div class="results-title-row">
           <div>
@@ -144,7 +155,7 @@
                 <label><input id="victory-filter" type="checkbox" checked> Victory</label>
                 <label><input id="defeat-filter" type="checkbox" checked> Defeat</label>
               </div>
-              <div class="input-wrap">
+              <div id="lobby-rank-control" class="input-wrap" hidden>
                 <label for="lobby-rank-filter">Lobby rank</label>
                 <select id="lobby-rank-filter">
                   <option value="">All Ranks</option>
