@@ -148,6 +148,7 @@ def summarize_match(match: dict, puuid: str) -> dict | None:
         "matchId": (match.get("metadata") or {}).get("matchId") or str(info.get("gameId") or ""),
         "champion": player.get("championName") or "Unknown",
         "win": bool(player.get("win")),
+        "remake": bool(player.get("gameEndedInEarlySurrender") and not player.get("gameEndedInSurrender")),
         "kills": player.get("kills") or 0,
         "deaths": player.get("deaths") or 0,
         "assists": player.get("assists") or 0,

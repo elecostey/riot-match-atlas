@@ -67,6 +67,7 @@ def upgrade_match_summaries(database, platform, cluster):
         OR json_type(summary.payload, '$.teamPosition') IS NULL
         OR json_type(summary.payload, '$.allyHealing') IS NULL
         OR json_type(summary.payload, '$.allyShielding') IS NULL
+        OR json_type(summary.payload, '$.remake') IS NULL
     """
     candidates = f"""
         FROM match_summaries AS summary

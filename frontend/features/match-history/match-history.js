@@ -62,13 +62,13 @@ export function createMatchHistory({
 
   function makeRow(m) {
     const row = document.createElement('article');
-    row.className = `match-row ${m.win ? 'win' : 'loss'}`;
+    row.className = `match-row ${m.remake ? 'remake' : m.win ? 'win' : 'loss'}`;
     row.title = m.matchId;
 
     const patch = /^\d+\.\d+(?=\.|$)/.exec(m.gameVersion || '')?.[0];
     const outcome = document.createElement('div');
     outcome.className = 'result-label';
-    outcome.textContent = m.win ? 'VICTORY' : 'DEFEAT';
+    outcome.textContent = m.remake ? 'REMAKE' : m.win ? 'VICTORY' : 'DEFEAT';
     const buildCell = document.createElement('div');
     buildCell.appendChild(outcome);
     row.appendChild(buildCell);
@@ -84,8 +84,14 @@ export function createMatchHistory({
     const matchupCell = document.createElement('div');
     matchupCell.appendChild(matchup);
     row.appendChild(matchupCell);
-    const { impactCell, comparisonPanel } = makeSupportImpactCell(m, state.supportScores.get(m), () => state.complete);
-    row.appendChild(impactCell);
+    let comparisonPanel;
+    if (m.remake) {
+      makeCell(row, '', '\u2014');
+    } else {
+      const impact = makeSupportImpactCell(m, state.supportScores.get(m), () => state.complete);
+      row.appendChild(impact.impactCell);
+      comparisonPanel = impact.comparisonPanel;
+    }
     const snapshot = !m.importedLobbyRank && !m.lobbyRank?.historical ? m.lobbyRank : null;
     const rankLabel = m.importedLobbyRank || (snapshot ? visibleRankLabel(snapshot) : '—');
     const rankCell = makeCell(row, 'lobby-rank-cell', rankLabel);
@@ -125,7 +131,7 @@ export function createMatchHistory({
       if (runes.childElementCount) buildCell.appendChild(runes);
     }
 
-    row.appendChild(comparisonPanel);
+    if (comparisonPanel) row.appendChild(comparisonPanel);
     return row;
   }
 

@@ -14,6 +14,8 @@
 .match-row.loss::before{background:var(--red)}
 .result-label{color:var(--green);font-size:10px;letter-spacing:.1em;font-weight:700}
 .match-row.loss .result-label{color:var(--red)}
+.match-row.remake::before{background:#8d9bb0}
+.match-row.remake .result-label{color:#8d9bb0}
 .metric-main{font-size:14px;font-weight:700;color:#e3e9f2;font-variant-numeric:tabular-nums}
 .metric-sub{font-size:11px;margin-top:5px;color:#8d9bb0}
 .date-cell .metric-main{font-size:12px;font-weight:600}

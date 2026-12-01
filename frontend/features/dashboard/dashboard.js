@@ -56,7 +56,7 @@ export function initializeDashboard() {
     const { rank, rankLabel, championFilters } = matchHistory;
     const matchup = selectMatchupMatches(state.matches, championFilters, rank);
     filters.matchupIds = matchup.filtered ? new Set(matchup.matches.map(match => match.matchId)) : null;
-    performanceView.renderBuildWinRates(matchup.matches, availableBuildTypes, {
+    performanceView.renderBuildWinRates(matchup.matches.filter(match => !match.remake), availableBuildTypes, {
       hasChampionFilter: matchup.hasChampionFilter, rankLabel: rank ? rankLabel : '',
     });
     renderMatchHistory();
@@ -97,6 +97,7 @@ export function initializeDashboard() {
       const scores = new Map();
       const comparisons = new Map();
       for (const match of payload.matches) {
+        if (match.remake) continue;
         match.buildType = buildType(match.itemNames, match.perks);
         const comparison = calculateSupportComparison(match);
         scores.set(match, comparison.score);

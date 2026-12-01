@@ -40,8 +40,10 @@ function selectHistoryMatches(matches, { matchupIds, buildType, performanceRecor
       || (buildType && match.buildType !== buildType)
       || performanceRecords.some(record => !record.matchIds.has(match.matchId))
     );
-    if (matchesFilters) overviewMatches.push(match);
-    if (matchesFilters && (match.win ? showVictories : showDefeats)) visibleMatches.push(match);
+    if (matchesFilters && !match.remake) overviewMatches.push(match);
+    if (matchesFilters && (match.remake
+      ? showVictories && showDefeats
+      : match.win ? showVictories : showDefeats)) visibleMatches.push(match);
   }
   return { overviewMatches, visibleMatches };
 }

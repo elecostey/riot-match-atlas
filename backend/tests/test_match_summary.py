@@ -7,6 +7,13 @@ from backend.features.matches import summary as match_summary
 
 
 class TestMatchSummary(unittest.TestCase):
+    def test_remake_is_independent_of_win_flag(self):
+        player = {"puuid": "mine", "win": True, "gameEndedInEarlySurrender": True}
+        match = {"info": {"participants": [player]}}
+        self.assertTrue(match_summary.summarize_match(match, "mine")["remake"])
+        player["gameEndedInSurrender"] = True
+        self.assertFalse(match_summary.summarize_match(match, "mine")["remake"])
+
     def test_summarize_match(self):
         result = match_summary.summarize_match({
             "metadata": {"matchId": "EUW1_TEST"},

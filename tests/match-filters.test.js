@@ -5,6 +5,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
+import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
+
+const remake = { matchId: 'remake', win: true, remake: true };
+const resultFilters = { performanceRecords: [], showVictories: true, showDefeats: true };
+assert.deepEqual(selectHistoryMatches([remake], resultFilters), {
+  overviewMatches: [], visibleMatches: [remake],
+});
+assert.deepEqual(selectHistoryMatches([remake], { ...resultFilters, showDefeats: false }), {
+  overviewMatches: [], visibleMatches: [],
+});
 const supportFixtures = JSON.parse(readFileSync(new URL('./support-impact-fixtures.json', import.meta.url), 'utf8'));
 
 class Element {
