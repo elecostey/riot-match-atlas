@@ -5,3 +5,6 @@ __pycache__/
 matches.sqlite3*
 match-atlas-account.json*
 /data/pg-local/
+/data/senna-preview.json
+.neon
+node_modules/

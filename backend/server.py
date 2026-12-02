@@ -23,6 +23,7 @@ FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
     "/featured/divine": ("index.html", "text/html; charset=utf-8"),
+    "/featured/preview": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
     "/features/auth/sign-in.js": ("features/auth/sign-in.js", "text/javascript; charset=utf-8"),
@@ -147,12 +148,18 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             query = parse_qs(url.query, keep_blank_values=True)
-            if url.path == "/api/featured/divine":
-                # This endpoint serves only the separately exported featured profile.
+            if url.path in ("/api/featured/divine", "/api/featured/preview"):
+                # Guest views read fixed exports and never query private accounts.
                 snapshot = config.FEATURED_DIVINE_SNAPSHOT
+                if url.path == "/api/featured/preview":
+                    snapshot = Path("/etc/secrets/senna-preview.json")
+                    if not snapshot.is_file():
+                        snapshot = config.ROOT / "data" / "senna-preview.json"
                 if snapshot is None or not snapshot.is_file():
-                    raise ApiError(404, "Divine's match history is not available yet.")
+                    raise ApiError(404, "This featured match history is not available yet.")
                 matches = json.loads(snapshot.read_text(encoding="utf-8"))
+                if url.path == "/api/featured/preview":
+                    matches = matches[:100]
                 self.send_json(200, {"matches": matches, "count": len(matches), "hasMore": False})
                 return
             if url.path == "/api/auth-options":

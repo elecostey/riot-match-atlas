@@ -47,12 +47,16 @@ export function initializeDashboard() {
   const signOut = byId('sign-out');
   const cancelAccount = byId('cancel-account');
   const pageUrl = new URL(location.href);
-  const featured = pageUrl.pathname === '/featured/divine';
+  const featuredName = {
+    '/featured/divine': 'Divine#real7',
+    '/featured/preview': 'DodgeIfNoSenna#5955',
+  }[pageUrl.pathname];
+  const featured = Boolean(featuredName);
   if (featured) {
     updateButton.hidden = true;
-    accountName.textContent = 'Divine#real7 · EU West';
+    accountName.textContent = `${featuredName} · EU West`;
     accountName.hidden = false;
-    byId('results-heading').textContent = 'Divine#real7 · Senna support';
+    byId('results-heading').textContent = `${featuredName} · Senna support`;
     const navigation = document.querySelector('.topbar .page-nav');
     const signInLink = document.createElement('a');
     signInLink.href = '/sign-in';
@@ -273,7 +277,7 @@ export function initializeDashboard() {
     setLoading(true);
     setNotice('Reading saved matches...', 'loading');
     try {
-      const response = await fetch(featured ? '/api/featured/divine' : scopedUrl('/api/matches?all=1'));
+      const response = await fetch(featured ? `/api${pageUrl.pathname}` : scopedUrl('/api/matches?all=1'));
       if (response.status === 401) {
         location.replace('/sign-in');
         return false;

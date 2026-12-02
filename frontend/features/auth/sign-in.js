@@ -52,6 +52,7 @@ const demoSection = demoPicker.closest('.demo-profiles');
 
 demoPicker.addEventListener('change', () => {
   if (demoPicker.value === 'divine') location.assign('/featured/divine');
+  if (demoPicker.value === 'preview') location.assign('/featured/preview');
 });
 
 let modeVersion = 0;
