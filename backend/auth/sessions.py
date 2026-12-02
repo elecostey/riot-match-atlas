@@ -15,8 +15,8 @@ from time import monotonic
 
 from backend import config
 from backend.features.matches import account_registry
-from backend.match_storage import open_postgres_schema
-from backend.riot_client import ApiError
+from backend.infrastructure.postgres import open_postgres_schema
+from backend.errors import ApiError
 
 
 COOKIE_NAME = "match_atlas_session"

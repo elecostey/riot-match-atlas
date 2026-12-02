@@ -7,7 +7,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from . import config
+from backend import config
+from backend.errors import ApiError
 
 
 PLATFORM_TO_CLUSTER = {
@@ -19,12 +20,6 @@ PLATFORM_TO_CLUSTER = {
 
 _pacing_lock = threading.Lock()
 _next_request_at = 0.0
-
-
-class ApiError(Exception):
-    def __init__(self, status: int, message: str):
-        super().__init__(message)
-        self.status = status
 
 
 def get_region(platform: str) -> str:

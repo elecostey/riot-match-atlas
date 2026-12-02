@@ -9,7 +9,8 @@ import threading
 from urllib.parse import quote
 from uuid import uuid4
 
-from backend import config, riot_client
+from backend import config
+from backend.infrastructure import riot_client
 
 from . import account_registry, repository, sync
 from .account_registry import DEFAULT_ID, get_account, list_accounts

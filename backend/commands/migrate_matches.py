@@ -10,7 +10,7 @@ from contextlib import closing
 
 from backend import config
 from backend.features.matches import account_registry, repository
-from backend.match_storage import StorageError, open_postgres
+from backend.infrastructure.postgres import StorageError, open_postgres
 
 
 TABLES = {

@@ -8,7 +8,7 @@ import argparse
 
 from backend import config
 from backend.features.matches import account_registry, repository
-from backend.match_storage import StorageError, open_postgres_schema
+from backend.infrastructure.postgres import StorageError, open_postgres_schema
 
 
 def migrate_accounts():

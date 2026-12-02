@@ -8,7 +8,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 
 from backend import config
-from backend.match_storage import PostgresDatabase, open_postgres
+from backend.infrastructure.postgres import PostgresDatabase, open_postgres
 
 from . import summary as match_summary
 

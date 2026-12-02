@@ -7,8 +7,9 @@ in a registry while their match schemas keep the original account IDs.
 import json
 import re
 
-from backend import config, riot_client
-from backend.match_storage import open_postgres_schema
+from backend import config
+from backend.infrastructure import riot_client
+from backend.infrastructure.postgres import open_postgres_schema
 
 
 DEFAULT_ID = "default"

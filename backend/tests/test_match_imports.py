@@ -9,8 +9,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import config, riot_client, server
-from backend.features.matches import repository, setup, sync
+from backend.routes import match_routes
+from backend import config, server
+from backend.infrastructure import riot_client
+from backend.features.matches import repository, sync, imports as setup
 
 
 class TestMatchSetup(unittest.TestCase):
@@ -63,5 +65,5 @@ class TestMatchSetup(unittest.TestCase):
                     self.assertTrue(setup.status(account_id)["ready"])
                     self.assertEqual(len(setup.list_accounts()), 2)
                     self.assertEqual(setup.get_account(account_id).aliases, ("second",))
-                    self.assertEqual(server.get_saved_matches({})["matches"][0]["matchId"], "EUW1_original")
-                    self.assertEqual(server.get_saved_matches({"account": [account_id]})["matches"][0]["matchId"], "NA1_second")
+                    self.assertEqual(match_routes.get_saved_matches({})["matches"][0]["matchId"], "EUW1_original")
+                    self.assertEqual(match_routes.get_saved_matches({"account": [account_id]})["matches"][0]["matchId"], "NA1_second")

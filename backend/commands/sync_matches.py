@@ -7,8 +7,9 @@ import argparse
 import sqlite3
 from urllib.error import URLError
 
-from backend import config, riot_client
-from backend.match_storage import StorageError
+from backend import config
+from backend.infrastructure import riot_client
+from backend.infrastructure.postgres import StorageError
 from backend.features.matches import account_registry, sync
 
 

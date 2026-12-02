@@ -1,0 +1,40 @@
+"""
+Handle sign-in, sign-out, sign-up and password reset requests.
+Session and email challenge modules perform the underlying account operations.
+"""
+
+from backend import config
+from backend.auth import email_challenges, sessions
+from backend.errors import ApiError
+from backend.infrastructure.postgres import StorageError
+
+
+def handle_post(request, path):
+    try:
+        if not config.AUTH_ENABLED:
+            raise ApiError(404, "Page not found.")
+        if request.headers.get("X-Match-Atlas") != "auth":
+            raise ApiError(403, "Use the Senna Lab sign-in form.")
+        token = request.session_token()
+        if path == "/api/sign-in":
+            body = request.read_json()
+            token = sessions.sign_in(body.get("username"), body.get("password"), token)
+        elif path == "/api/sign-out":
+            sessions.sign_out(token)
+            token = None
+        else:
+            if not config.SIGN_UP_ENABLED:
+                raise ApiError(404, "Email accounts are unavailable.")
+            body = request.read_json()
+            action = path.removeprefix("/api/")
+            if action.endswith("-complete"):
+                email_challenges.complete_link(body.get("token"), body.get("password"), action.removesuffix("-complete"))
+            else:
+                email_challenges.request_link(body.get("email"), action)
+            request.send_json(200, {"ok": True})
+            return
+        request.send_json(200, {"ok": True}, cookie=sessions.session_cookie(token))
+    except ApiError as exc:
+        request.send_json(exc.status, {"error": str(exc)})
+    except StorageError:
+        request.send_json(503, {"error": "The account database is unavailable."})

@@ -15,8 +15,9 @@ from html import escape
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from backend import auth, config
-from backend.riot_client import ApiError
+from backend import config
+from backend.auth import sessions as auth
+from backend.errors import ApiError
 
 
 EMAIL_PATTERN = r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+"

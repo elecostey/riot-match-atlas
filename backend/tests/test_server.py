@@ -15,8 +15,11 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from backend import config, riot_client, server
-from backend.features.matches import repository, setup, sync
+from backend.routes import match_routes
+from backend.auth import sessions
+from backend import config, server
+from backend.infrastructure import riot_client
+from backend.features.matches import repository, sync, imports as setup
 from backend.features.matches import summary as match_summary
 
 
@@ -45,10 +48,10 @@ class TestHelpers(unittest.TestCase):
             riot_client.get_region("INVALID")
 
     def test_date_validation(self):
-        self.assertEqual(server.get_start_time("2026-07-29"), 1785283200)
+        self.assertEqual(match_routes.get_start_time("2026-07-29"), 1785283200)
         for bad in ("2026-02-30", "tomorrow", "2026-7-9", "2026-13-01"):
             with self.subTest(bad=bad), self.assertRaises(riot_client.ApiError):
-                server.get_start_time(bad)
+                match_routes.get_start_time(bad)
 
 
 class TestHTTP(unittest.TestCase):
@@ -82,7 +85,7 @@ class TestHTTP(unittest.TestCase):
         request = Request(self.base + "/api/matches/refresh?account=second", method="POST",
                           headers={"X-Match-Atlas": "refresh"})
         with patch.object(config, "AUTH_ENABLED", True), patch.object(
-            server.auth, "session_user", return_value=None
+            sessions, "session_user", return_value=None
         ), patch.object(setup, "start_update") as start:
             with self.assertRaises(HTTPError) as error:
                 urlopen(request, timeout=5)
@@ -90,8 +93,8 @@ class TestHTTP(unittest.TestCase):
             error.exception.close()
             start.assert_not_called()
         with patch.object(config, "AUTH_ENABLED", True), patch.object(
-            server.auth, "session_user", return_value="owner"
-        ), patch.object(server.auth, "select_account", return_value="second") as select, patch.object(
+            sessions, "session_user", return_value="owner"
+        ), patch.object(sessions, "select_account", return_value="second") as select, patch.object(
             setup, "start_update"
         ) as start, patch.object(setup, "status", return_value={"update": True, "phase": "starting"}):
             with urlopen(request, timeout=5) as response:

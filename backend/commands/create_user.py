@@ -6,9 +6,9 @@ Prompts for the password without echoing it to the terminal or shell history.
 import argparse
 from getpass import getpass
 
-from backend import auth
-from backend.match_storage import StorageError
-from backend.riot_client import ApiError
+from backend.auth import sessions as auth
+from backend.infrastructure.postgres import StorageError
+from backend.errors import ApiError
 
 
 def main():

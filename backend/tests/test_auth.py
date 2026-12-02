@@ -12,8 +12,11 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 from uuid import uuid4
 
-from backend import auth, config, email_auth, riot_client, server
-from backend.features.matches import account_registry, repository, setup, sync
+from backend import config, server
+from backend.auth import sessions as auth
+from backend.auth import email_challenges as email_auth
+from backend.infrastructure import riot_client
+from backend.features.matches import account_registry, repository, sync, imports as setup
 
 
 class TestAccountEmail(unittest.TestCase):

@@ -2,7 +2,8 @@
 
 from collections import defaultdict
 
-from backend import config, riot_client
+from backend import config
+from backend.infrastructure import riot_client
 
 SUPPORT_UPGRADES = {3869, 3870, 3871, 3876, 3877}
 BOUNTY_OF_WORLDS = 3867

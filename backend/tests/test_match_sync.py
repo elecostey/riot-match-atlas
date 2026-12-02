@@ -6,7 +6,8 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import config, riot_client
+from backend import config
+from backend.infrastructure import riot_client
 from backend.features.matches import repository, sync
 
 

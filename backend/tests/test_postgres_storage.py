@@ -13,7 +13,7 @@ from uuid import uuid4
 from backend import config
 from backend.commands.migrate_accounts import migrate_accounts
 from backend.commands.migrate_matches import migrate_account
-from backend.features.matches import account_registry, repository, setup
+from backend.features.matches import account_registry, repository, imports as setup
 
 
 @unittest.skipUnless(os.environ.get("TEST_POSTGRES_DSN"), "Requires PostgreSQL")

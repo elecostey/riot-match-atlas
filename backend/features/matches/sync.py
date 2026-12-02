@@ -11,7 +11,8 @@ from urllib.error import URLError
 from urllib.parse import quote
 from urllib.request import urlopen
 
-from backend import config, riot_client
+from backend import config
+from backend.infrastructure import riot_client
 
 from . import repository
 from . import summary as match_summary
