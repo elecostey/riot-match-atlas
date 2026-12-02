@@ -21,6 +21,7 @@ from backend.riot_client import ApiError
 FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
+    "/featured/divine": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
     "/features/auth/sign-in.js": ("features/auth/sign-in.js", "text/javascript; charset=utf-8"),
@@ -132,6 +133,14 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
         try:
             url = urlsplit(self.path)
             query = parse_qs(url.query, keep_blank_values=True)
+            if url.path == "/api/featured/divine":
+                # This endpoint serves only the separately exported featured profile.
+                snapshot = config.FEATURED_DIVINE_SNAPSHOT
+                if snapshot is None or not snapshot.is_file():
+                    raise ApiError(404, "Divine's match history is not available yet.")
+                matches = json.loads(snapshot.read_text(encoding="utf-8"))
+                self.send_json(200, {"matches": matches, "count": len(matches), "hasMore": False})
+                return
             if url.path == "/api/auth-options":
                 self.send_json(200, {"signUp": config.AUTH_ENABLED and config.SIGN_UP_ENABLED})
                 return

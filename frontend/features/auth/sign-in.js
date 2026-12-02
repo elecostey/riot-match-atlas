@@ -1,5 +1,6 @@
 // Handles sign-in, email verification, and password reset forms.
 // Email links pass their one-time token to the server only on form submission.
+// The featured player picker links to a read-only dashboard.
 const form = document.getElementById('sign-in-form');
 const error = document.getElementById('sign-in-error');
 const submit = form.querySelector('button');
@@ -46,12 +47,20 @@ const linkForm = document.getElementById('email-link-form');
 const passwordForm = document.getElementById('email-password-form');
 const emailError = document.getElementById('email-error');
 const status = document.getElementById('email-status');
+const demoPicker = document.getElementById('demo-picker');
+const demoSection = demoPicker.closest('.demo-profiles');
+
+demoPicker.addEventListener('change', () => {
+  if (demoPicker.value === 'divine') location.assign('/featured/divine');
+});
+
 let modeVersion = 0;
 
 function showMode() {
   const version = ++modeVersion;
   const mode = new URL(location.href).searchParams.get('mode');
   const isEmailMode = Object.hasOwn(emailModes, mode);
+  demoSection.hidden = isEmailMode;
   form.hidden = isEmailMode;
   linkForm.hidden = true;
   passwordForm.hidden = true;
@@ -104,5 +113,7 @@ if (card.dataset.emailOptions === 'on') {
     headingElement.focus();
   });
   window.addEventListener('popstate', showMode);
+} else {
+  demoSection.hidden = false;
 }
 card.removeAttribute('data-loading');

@@ -47,6 +47,18 @@ export function initializeDashboard() {
   const signOut = byId('sign-out');
   const cancelAccount = byId('cancel-account');
   const pageUrl = new URL(location.href);
+  const featured = pageUrl.pathname === '/featured/divine';
+  if (featured) {
+    updateButton.hidden = true;
+    accountName.textContent = 'Divine#real7 · EU West';
+    accountName.hidden = false;
+    byId('results-heading').textContent = 'Divine#real7 · Senna support';
+    const navigation = document.querySelector('.topbar .page-nav');
+    const signInLink = document.createElement('a');
+    signInLink.href = '/sign-in';
+    signInLink.textContent = 'Sign in';
+    navigation.replaceChildren(signInLink);
+  }
   const accountId = pageUrl.searchParams.get('account') || 'default';
   const accountQuery = accountId === 'default' ? '' : `account=${encodeURIComponent(accountId)}`;
   const scopedUrl = url => accountQuery ? `${url}${url.includes('?') ? '&' : '?'}${accountQuery}` : url;
@@ -261,7 +273,7 @@ export function initializeDashboard() {
     setLoading(true);
     setNotice('Reading saved matches...', 'loading');
     try {
-      const response = await fetch(scopedUrl('/api/matches?all=1'));
+      const response = await fetch(featured ? '/api/featured/divine' : scopedUrl('/api/matches?all=1'));
       if (response.status === 401) {
         location.replace('/sign-in');
         return false;
@@ -282,7 +294,8 @@ export function initializeDashboard() {
           return false;
         }
       }
-      if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'));
+      if (featured) byId('stat-rank').closest('.rank-card').hidden = true;
+      else if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'));
       results.hidden = adding;
 
       const scores = new Map();

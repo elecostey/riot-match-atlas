@@ -36,43 +36,57 @@
         </div>
       </section>
 
-      <section class="panel account-setup auth-card" aria-labelledby="sign-in-heading" data-loading data-email-options="off">
-        <h2 id="sign-in-heading" tabindex="-1">Sign in to Senna Lab</h2>
-        <form id="sign-in-form" method="post" action="/api/sign-in">
+      <div class="auth-layout">
+        <section class="panel account-setup auth-card" aria-labelledby="sign-in-heading" data-loading data-email-options="off">
+          <h2 id="sign-in-heading" tabindex="-1">Sign in to Senna Lab</h2>
+          <form id="sign-in-form" method="post" action="/api/sign-in">
+            <div class="setup-fields">
+              <label>Email or username <input name="username" autocomplete="username" maxlength="254" required /></label>
+              <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required /></label>
+            </div>
+            <div class="setup-actions">
+              <button class="secondary-btn setup-primary" type="submit">Sign in</button>
+            </div>
+            <p id="sign-in-error" role="alert" hidden></p>
+          </form>
+          <form id="email-link-form" method="post" hidden>
+            <div class="setup-fields">
+              <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+            </div>
+            <div class="setup-actions">
+              <button class="secondary-btn setup-primary" type="submit">Send link</button>
+            </div>
+          </form>
+          <form id="email-password-form" method="post" hidden>
+            <div class="setup-fields">
+              <label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
+              <label>Confirm password <input name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
+            </div>
+            <div class="setup-actions">
+              <button class="secondary-btn setup-primary" type="submit">Save password</button>
+            </div>
+          </form>
+          <p id="email-status" role="status" hidden></p>
+          <p id="email-error" role="alert" hidden></p>
+          <nav class="page-nav" aria-label="Account options" id="email-nav" hidden>
+            <a href="/sign-in?mode=sign-up">Create account</a>
+            <a href="/sign-in?mode=reset">Forgot password?</a>
+            <a href="/sign-in">Sign in</a>
+          </nav>
+        </section>
+        <section class="panel account-setup demo-profiles" aria-labelledby="demo-heading" hidden>
+          <h2 id="demo-heading">Browse Senna players</h2>
+          <p class="setup-description">Explore stats from Senna players without signing in.</p>
           <div class="setup-fields">
-            <label>Email or username <input name="username" autocomplete="username" maxlength="254" required /></label>
-            <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required /></label>
+            <label for="demo-picker">Senna player
+              <select id="demo-picker">
+                <option value="">Select a player</option>
+                <option value="divine">Divine#real7 · EU West</option>
+              </select>
+            </label>
           </div>
-          <div class="setup-actions">
-            <button class="secondary-btn setup-primary" type="submit">Sign in</button>
-          </div>
-          <p id="sign-in-error" role="alert" hidden></p>
-        </form>
-        <form id="email-link-form" method="post" hidden>
-          <div class="setup-fields">
-            <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
-          </div>
-          <div class="setup-actions">
-            <button class="secondary-btn setup-primary" type="submit">Send link</button>
-          </div>
-        </form>
-        <form id="email-password-form" method="post" hidden>
-          <div class="setup-fields">
-            <label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
-            <label>Confirm password <input name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
-          </div>
-          <div class="setup-actions">
-            <button class="secondary-btn setup-primary" type="submit">Save password</button>
-          </div>
-        </form>
-        <p id="email-status" role="status" hidden></p>
-        <p id="email-error" role="alert" hidden></p>
-        <nav class="page-nav" aria-label="Account options" id="email-nav" hidden>
-          <a href="/sign-in?mode=sign-up">Create account</a>
-          <a href="/sign-in?mode=reset">Forgot password?</a>
-          <a href="/sign-in">Sign in</a>
-        </nav>
-      </section>
+        </section>
+      </div>
     </main>
     <footer class="footer">
       <span>Built with Riot's official public match API</span>

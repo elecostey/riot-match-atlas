@@ -43,11 +43,11 @@ h1 span{color:var(--gold)}
 .hero-actions{display:flex;align-items:center;gap:12px;margin-top:18px}
 .hero-actions .secondary-btn{flex:none}
 .hero-actions .notice{margin:0;padding:0;border:0;background:transparent}
-.stat-grid:has(#stat-rank){grid-template-columns:minmax(280px,1.35fr) repeat(4,minmax(0,1fr))}
+.stat-grid:has(>.rank-card:not([hidden])){grid-template-columns:minmax(280px,1.35fr) repeat(4,minmax(0,1fr))}
 .stat-grid .stat-card{padding-block:15px}
 .stat-grid .stat-value{margin-top:8px}
 @media(max-width:950px){
-  .stat-grid:has(#stat-rank){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat-grid:has(>.rank-card:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat-grid>.rank-card{grid-column:1 / -1}
 }
 .rank-card-body{display:flex;align-items:center;gap:8px}

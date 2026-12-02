@@ -2,11 +2,18 @@
   visibility: hidden;
 }
 
-.auth-card .setup-fields {
+.auth-layout {
+  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.auth-card #email-link-form .setup-fields {
+.auth-layout > .auth-card:has(+ .demo-profiles[hidden]) {
+  grid-column: 1 / -1;
+}
+
+.auth-card .setup-fields,
+.demo-profiles .setup-fields {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -29,8 +36,20 @@
   margin-inline-start: -10px;
 }
 
+.demo-profiles .setup-fields {
+  margin-top: 24px;
+}
+
 @media (max-width: 630px) {
-  .auth-card .setup-fields {
+  .auth-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-layout > .account-setup {
+    margin-bottom: 0;
+  }
+
+  .auth-layout > .account-setup + .account-setup {
+    margin-top: 0;
   }
 }

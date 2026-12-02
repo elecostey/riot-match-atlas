@@ -37,6 +37,8 @@ def load_env_file(path: Path = ROOT / ".env") -> None:
 
 
 load_env_file()
+_featured_divine_path = os.environ.get("FEATURED_DIVINE_SNAPSHOT")
+FEATURED_DIVINE_SNAPSHOT = Path(_featured_divine_path) if _featured_divine_path else None
 MATCH_ATLAS_POSTGRES_DSN = os.environ.get("MATCH_ATLAS_POSTGRES_DSN", "").strip()
 AUTH_ENABLED = os.environ.get("MATCH_ATLAS_AUTH", "") == "1"
 AUTH_SECURE_COOKIE = os.environ.get("MATCH_ATLAS_AUTH_SECURE_COOKIE", "1") != "0"
