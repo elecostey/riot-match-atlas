@@ -78,12 +78,12 @@ class TestHTTP(unittest.TestCase):
         except HTTPError as err:
             return err.code, err.read(), err.headers
 
-    def test_backfill_uses_the_selected_account_and_rejects_guests(self):
-        request = Request(self.base + "/api/matches/backfill?account=second", method="POST",
-                          headers={"X-Match-Atlas": "backfill"})
+    def test_update_uses_the_selected_account_and_rejects_guests(self):
+        request = Request(self.base + "/api/matches/refresh?account=second", method="POST",
+                          headers={"X-Match-Atlas": "refresh"})
         with patch.object(config, "AUTH_ENABLED", True), patch.object(
             server.auth, "session_user", return_value=None
-        ), patch.object(setup, "start_backfill") as start:
+        ), patch.object(setup, "start_update") as start:
             with self.assertRaises(HTTPError) as error:
                 urlopen(request, timeout=5)
             self.assertEqual(error.exception.code, 401)
@@ -92,11 +92,11 @@ class TestHTTP(unittest.TestCase):
         with patch.object(config, "AUTH_ENABLED", True), patch.object(
             server.auth, "session_user", return_value="owner"
         ), patch.object(server.auth, "select_account", return_value="second") as select, patch.object(
-            setup, "start_backfill"
-        ) as start, patch.object(setup, "status", return_value={"backfill": True, "phase": "starting"}):
+            setup, "start_update"
+        ) as start, patch.object(setup, "status", return_value={"update": True, "phase": "starting"}):
             with urlopen(request, timeout=5) as response:
                 self.assertEqual(response.status, 202)
-                self.assertTrue(json.load(response)["backfill"])
+                self.assertTrue(json.load(response)["update"])
             select.assert_called_once_with("owner", "second")
             start.assert_called_once_with("second", owner="owner")
 
@@ -159,19 +159,14 @@ class TestHTTP(unittest.TestCase):
             self.assertEqual(response.getheader("Location"), f"/draft?{query}")
         self.assertEqual(self.request(f"/?{query}")[0], 200)
 
-    def test_update_runs_latest_match_sync(self):
-        url = self.base + "/api/matches/refresh"
-        counts = {"saved": 1, "existing": 99, "filtered": 0, "unavailable": 0}
-        with patch.object(sync, "sync_matches", return_value=counts) as refresh:
+    def test_update_requires_dashboard_header(self):
+        request = Request(self.base + "/api/matches/refresh", method="POST")
+        with patch.object(setup, "start_update") as start:
             with self.assertRaises(HTTPError) as error:
-                urlopen(Request(url, method="POST"), timeout=5)
+                urlopen(request, timeout=5)
             self.assertEqual(error.exception.code, 403)
             error.exception.close()
-            refresh.assert_not_called()
-            request = Request(url, headers={"X-Match-Atlas": "refresh"}, method="POST")
-            with urlopen(request, timeout=5) as response:
-                self.assertEqual(json.load(response), counts)
-            refresh.assert_called_once_with("EUW1", backfill=False, account=config.default_account())
+            start.assert_not_called()
 
     def test_browser_reads_without_key_or_network(self):
         with patch.object(config, "API_KEY", ""), patch.object(riot_client, "riot_get") as upstream:

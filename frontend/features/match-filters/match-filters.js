@@ -36,15 +36,14 @@ function selectHistoryMatches(matches, { matchupIds, buildType, performanceRecor
   const overviewMatches = [];
   const visibleMatches = [];
   for (const match of matches) {
+    if (match.remake) continue;
     const matchesFilters = !(
       (matchupIds && !matchupIds.has(match.matchId))
       || (buildType && match.buildType !== buildType)
       || performanceRecords.some(record => !record.matchIds.has(match.matchId))
     );
-    if (matchesFilters && !match.remake) overviewMatches.push(match);
-    if (matchesFilters && (match.remake
-      ? showVictories && showDefeats
-      : match.win ? showVictories : showDefeats)) visibleMatches.push(match);
+    if (matchesFilters) overviewMatches.push(match);
+    if (matchesFilters && (match.win ? showVictories : showDefeats)) visibleMatches.push(match);
   }
   return { overviewMatches, visibleMatches };
 }

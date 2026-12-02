@@ -149,7 +149,7 @@ export function createMatchHistory({
   }));
 
   function renderRows(visibleMatches, hasPerformanceFilters) {
-    const total = state.matches.length;
+    const hasCompletedMatches = state.matches.some(match => !match.remake);
     const visible = visibleMatches.length;
     const filtering = Boolean(filters.buildType || filters.matchupIds || hasPerformanceFilters
       || !victoryFilter.checked || !defeatFilter.checked);
@@ -167,7 +167,7 @@ export function createMatchHistory({
     nextMatchesButton.disabled = offset + page.length >= visible;
     byId('pagination-label').textContent = visible
       ? `${int(offset + 1)}–${int(offset + page.length)} of ${int(visible)} matches` : '';
-    byId('empty-state').hidden = filtering || total > 0 || !state.complete;
+    byId('empty-state').hidden = filtering || hasCompletedMatches || !state.complete;
     byId('history-filter-empty').hidden = !filtering || visible > 0 || state.loading;
   }
 

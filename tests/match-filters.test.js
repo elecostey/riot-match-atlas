@@ -10,7 +10,7 @@ import { selectHistoryMatches } from '../frontend/features/match-filters/match-f
 const remake = { matchId: 'remake', win: true, remake: true };
 const resultFilters = { performanceRecords: [], showVictories: true, showDefeats: true };
 assert.deepEqual(selectHistoryMatches([remake], resultFilters), {
-  overviewMatches: [], visibleMatches: [remake],
+  overviewMatches: [], visibleMatches: [],
 });
 assert.deepEqual(selectHistoryMatches([remake], { ...resultFilters, showDefeats: false }), {
   overviewMatches: [], visibleMatches: [],
@@ -223,6 +223,11 @@ async function run() {
   assert.ok(requests.includes('/api/matches?all=1'));
   assert.ok(requests.every(url => !url.endsWith('/realms/euw.json')));
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
+  element('keystones').fire('click');
+  assert.equal(element('secondary-performance-heading').textContent, 'Keystone performance');
+  assert.ok(element('build-rune-rows').children.some(row =>
+    row.querySelectorAll('.combination-match-filter')[0]?.dataset.combinationKey === 'keystone:8214'));
+  element('runes').fire('click');
 
   rank.value = 'diamond+';
   rank.fire('change');

@@ -4,6 +4,7 @@
 // Tells app.js when a selection changes so the summary and match list update.
 import { championKey, createChampionFilter } from '../match-filters/match-filters.js';
 import { formatSupportValue } from '../support-impact/breakdown.js';
+import { setRuneIcon } from '../../shared/league-ui.js';
 import {
     buildColorClass, comparePerformanceWithSupportImpact, coreItemCounts,
     buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,

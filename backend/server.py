@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 from backend.match_storage import StorageError
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from backend import auth, config, email_auth, riot_client
-from backend.features.matches import repository, setup, sync
+from backend.features.matches import repository, setup
 from backend.riot_client import ApiError
 
 FRONTEND = config.ROOT / "frontend"
@@ -234,50 +233,19 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
         if url.path == "/api/setup":
             self.start_setup()
             return
-        if url.path == "/api/matches/backfill":
-            try:
-                if self.headers.get("X-Match-Atlas") != "backfill":
-                    raise ApiError(403, "Use the Backfill season button to start an import.")
-                owner, account_id = self.account_context(parse_qs(url.query).get("account", [None])[0])
-                setup.start_backfill(account_id, owner=owner)
-                self.send_json(202, setup.status(account_id, owner=owner))
-            except ApiError as exc:
-                self.send_json(exc.status, {"error": str(exc)})
-            except StorageError:
-                self.send_json(503, {"error": "The account database is unavailable."})
-            return
         if url.path != "/api/matches/refresh":
             self.send_json(405, {"error": "This route does not support POST."})
             return
-        if self.headers.get("X-Match-Atlas") != "refresh":
-            self.send_json(403, {"error": "Use the Update button to start a refresh."})
-            return
         try:
-            _, account_id = self.account_context(parse_qs(url.query, keep_blank_values=True).get("account", [None])[0])
-            if account_id is None:
-                raise ApiError(404, "Account not found.")
+            if self.headers.get("X-Match-Atlas") != "refresh":
+                raise ApiError(403, "Use the Update button to start an update.")
+            owner, account_id = self.account_context(parse_qs(url.query).get("account", [None])[0])
+            setup.start_update(account_id, owner=owner)
+            self.send_json(202, setup.status(account_id, owner=owner))
         except ApiError as exc:
             self.send_json(exc.status, {"error": str(exc)})
-            return
         except StorageError:
-            self.send_json(503, {"error": "The database is unavailable."})
-            return
-        if not setup.sync_lock.acquire(blocking=False):
-            self.send_json(409, {"error": "A match update is already in progress."})
-            return
-        try:
-            try:
-                account = setup.get_account(account_id)
-                counts = sync.sync_matches(account.platform, backfill=False, account=account)
-            except ApiError as exc:
-                self.send_json(exc.status, {"error": str(exc)})
-                return
-            except (OSError, ValueError, sqlite3.Error, StorageError):
-                self.send_json(502, {"error": "Match update interrupted. Any matches already saved are still in the database."})
-                return
-            self.send_json(200, counts)
-        finally:
-            setup.sync_lock.release()
+            self.send_json(503, {"error": "The account database is unavailable."})
 
     def start_setup(self):
         try:

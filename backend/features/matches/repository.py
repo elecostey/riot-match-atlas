@@ -183,6 +183,27 @@ def prepare_sync_tables(database):
         "CREATE TABLE IF NOT EXISTS team_role_excluded_matches ("
         "cluster TEXT NOT NULL, match_id TEXT NOT NULL, PRIMARY KEY (cluster, match_id))"
     )
+    database.execute(
+        "CREATE TABLE IF NOT EXISTS season_sync_progress ("
+        "platform TEXT PRIMARY KEY, season_start BIGINT NOT NULL, newest_match_id TEXT NOT NULL)"
+    )
+
+
+def season_sync_checkpoint(database, platform, season_start):
+    row = database.execute(
+        "SELECT newest_match_id FROM season_sync_progress WHERE platform = ? AND season_start = ?",
+        (platform, season_start),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def save_season_sync_checkpoint(database, platform, season_start, match_id):
+    with transaction(database):
+        database.execute(
+            "INSERT INTO season_sync_progress VALUES (?, ?, ?) ON CONFLICT (platform) DO UPDATE "
+            "SET season_start = excluded.season_start, newest_match_id = excluded.newest_match_id",
+            (platform, season_start, match_id),
+        )
 
 
 def is_role_excluded(database, cluster, match_id):

@@ -83,7 +83,7 @@ def save_item_order(database, cluster, row, account):
 
 
 def needs_timeline_data(row):
-    return (
+    return not row.get("remake") and (
         any(field not in row for field in ("itemCompletionMs", "completedItemPurchases", "outsideBotTakedownsBefore15", "enemySupportRoamingBefore15"))
         or (match_timeline.DIADEM_OF_SONGS in row["items"] and row.get("itemTimingVersion", 0) < ITEM_TIMING_VERSION)
     )
@@ -168,6 +168,8 @@ def save_match(database, cluster, match_id, season_start, rank_cache, account):
     platform = match_id.split("_", 1)[0]
     row = repository.get_match_summary(database, platform, match_id)
     if row is not None:
+        if row.get("remake"):
+            return "existing"
         needs_rank = (rank_cache is not None and not row.get("lobbyRank")
                       and row["timestamp"] + row["duration"] * 1000 >= time() * 1000 - RANK_SNAPSHOT_MAX_AGE_MS)
         needs_timeline = needs_timeline_data(row)
@@ -175,7 +177,7 @@ def save_match(database, cluster, match_id, season_start, rank_cache, account):
             details = repository.get_archived_match(database, cluster, match_id)
             if details is not None:
                 summary = match_summary.summarize_match(details, account.puuid, aliases=account.aliases)
-                if summary and summary["position"] == config.SUPPORT_POSITION:
+                if summary and not summary["remake"] and summary["position"] == config.SUPPORT_POSITION:
                     if needs_rank:
                         snapshot = lobby_rank_snapshot(details, platform, rank_cache)
                         repository.store_lobby_rank(database, platform, match_id, snapshot)
@@ -200,13 +202,16 @@ def save_match(database, cluster, match_id, season_start, rank_cache, account):
         return "filtered"
     if row["queueId"] != config.SOLO_QUEUE or row["timestamp"] < season_start * 1000:
         return "filtered"
+    row["matchId"] = match_id
+    if row["remake"]:
+        saved = repository.save_match_and_summary(database, cluster, platform, match_id, details, row)
+        return "saved" if saved else "existing"
     patch = ".".join((row["gameVersion"] or "").split(".")[:2])
     catalog = item_catalog(patch) if patch and any(row["items"]) else {}
     row["itemNames"] = [
         (catalog.get(str(item_id), {}).get("name") or f"Item #{item_id}") if item_id else ""
         for item_id in row["items"]
     ]
-    row["matchId"] = match_id
     if rank_cache is not None:
         snapshot = lobby_rank_snapshot(details, platform, rank_cache)
         if snapshot:
@@ -217,7 +222,7 @@ def save_match(database, cluster, match_id, season_start, rank_cache, account):
     return "existing"
 
 
-def sync_matches(platform, backfill, *, on_progress=None, account=None):
+def sync_matches(platform, backfill, *, on_progress=None, account=None, adaptive=False):
     account = account or config.default_account()
     if not config.API_KEY:
         raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env before syncing.")
@@ -232,12 +237,24 @@ def sync_matches(platform, backfill, *, on_progress=None, account=None):
     rank_cache = None if backfill else {}
     with repository.open_database(account=account) as database:
         repository.prepare_sync_tables(database)
+        checkpoint = repository.season_sync_checkpoint(database, platform, season_start) if adaptive else None
+        checkpoint_reached = False
+        newest_match = None
         while True:
             ids = riot_client.riot_get(cluster, endpoint, {
                 "start": start, "count": BATCH_SIZE, "queue": config.SOLO_QUEUE, "startTime": season_start,
             })
             if not isinstance(ids, list):
                 raise riot_client.ApiError(502, "Riot returned an invalid match list.")
+            if ids and newest_match is None:
+                newest_match = ids[0]
+            boundary_known = False
+            if adaptive and checkpoint and len(ids) == BATCH_SIZE:
+                boundary = ids[-1]
+                boundary_known = repository.is_role_excluded(database, cluster, boundary) or (
+                    repository.get_match_summary(database, boundary.split("_", 1)[0], boundary) is not None
+                )
+                checkpoint_reached = checkpoint_reached or checkpoint in ids
             for match_id in ids:
                 checked += 1
                 outcome = save_match(database, cluster, match_id, season_start, rank_cache, account)
@@ -254,6 +271,11 @@ def sync_matches(platform, backfill, *, on_progress=None, account=None):
                 f"filtered {counts['filtered']}, unavailable {counts['unavailable']}.",
                 flush=True,
             )
-            if not backfill or len(ids) < BATCH_SIZE:
+            # Only a completed scan can establish that older pages were covered.
+            if len(ids) < BATCH_SIZE or (adaptive and boundary_known and checkpoint_reached) or (
+                not backfill and not adaptive
+            ):
                 break
+        if (adaptive or backfill) and newest_match and not counts["unavailable"]:
+            repository.save_season_sync_checkpoint(database, platform, season_start, newest_match)
     return counts

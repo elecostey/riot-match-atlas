@@ -35,7 +35,6 @@ export function initializeDashboard() {
   const notice = byId('notice');
   const resumeButton = byId('resume-btn');
   const updateButton = byId('update-btn');
-  const backfillButton = byId('backfill-btn');
   const setupPanel = byId('account-setup');
   const setupForm = byId('setup-form');
   const setupFields = byId('setup-account-fields');
@@ -71,7 +70,7 @@ export function initializeDashboard() {
   let adding = false;
   let lookedUpName = false;
   let setupPoll;
-  let backfillPoll;
+  let updatePoll;
 
   function switchAccount(id) {
     if (id === 'default') pageUrl.searchParams.delete('account');
@@ -135,7 +134,6 @@ export function initializeDashboard() {
     setupPanel.hidden = status.ready && !adding;
     results.hidden = !status.ready || adding;
     updateButton.hidden = !status.ready || adding;
-    backfillButton.hidden = !status.ready || adding || !status.keyConfigured;
     cancelAccount.hidden = !adding;
     byId('setup-heading').textContent = adding ? 'Add a Riot account' : 'Import your Senna matches';
     if (setupPanel.hidden) return;
@@ -211,7 +209,7 @@ export function initializeDashboard() {
 
   const state = {
     matches: [],
-    loading: false, updating: false, backfilling: false, complete: false,
+    loading: false, updating: false, complete: false,
     supportScores: new Map(), supportComparisons: new Map()
   };
 
@@ -223,42 +221,43 @@ export function initializeDashboard() {
 
   function setLoading(loading) {
     state.loading = loading;
-    backfillButton.disabled = updateButton.disabled = loading || state.updating || state.backfilling;
+    updateButton.disabled = loading || state.updating;
     matchHistory.updateSortControls();
-    resumeButton.hidden = loading || state.updating || state.complete;
+    resumeButton.hidden = loading || state.complete;
   }
 
-  function showBackfill(status) {
-    clearTimeout(backfillPoll);
-    state.backfilling = status.phase === 'starting' || status.phase === 'importing';
-    backfillButton.textContent = state.backfilling ? 'Backfilling…' : 'Backfill season';
+  function showUpdate(status) {
+    clearTimeout(updatePoll);
+    state.updating = status.phase === 'starting' || status.phase === 'importing';
+    updateButton.textContent = state.updating ? 'Updating…' : 'Update';
     setLoading(state.loading);
-    if (state.backfilling) {
-      setNotice(`Backfill: ${int(status.checked)} games checked · ${int(status.saved)} new Senna matches saved.`, 'loading');
-      backfillPoll = setTimeout(pollBackfill, 2000);
+    if (state.updating) {
+      setNotice(`Update: ${int(status.checked)} games checked · ${int(status.saved)} new Senna matches saved.`, 'loading');
+      updatePoll = setTimeout(pollUpdate, 2000);
     } else if (status.phase === 'complete') {
-      setNotice(`Backfill complete. ${int(status.saved)} new Senna matches saved.`, 'success');
+      const unavailable = status.unavailable ? ` ${int(status.unavailable)} matches unavailable.` : '';
+      setNotice(`Update complete. ${int(status.saved)} new Senna matches saved.${unavailable}`, 'success');
     } else if (status.phase === 'error') {
       setNotice(status.error, 'error');
     }
   }
 
-  async function pollBackfill() {
+  async function pollUpdate() {
     try {
       const response = await fetch(scopedUrl('/api/setup'));
       const status = await response.json();
       if (!response.ok) throw new Error(status.error);
       if (status.phase === 'complete' || status.phase === 'error') {
-        showBackfill(status);
+        showUpdate(status);
         await load();
       }
-      else if (status.backfill) showBackfill(status);
+      else if (status.update) showUpdate(status);
       else {
-        showBackfill({ phase: 'error', error: 'Backfill interrupted. Run it again to continue from saved matches.' });
+        showUpdate({ phase: 'error', error: 'Update interrupted. Run it again to continue from saved matches.' });
       }
     } catch {
-      setNotice('Waiting for the server to report backfill progress…', 'loading');
-      backfillPoll = setTimeout(pollBackfill, 4000);
+      setNotice('Waiting for the server to report update progress…', 'loading');
+      updatePoll = setTimeout(pollUpdate, 4000);
     }
   }
 
@@ -311,7 +310,7 @@ export function initializeDashboard() {
   }
 
   async function load() {
-    if (state.loading || state.updating) return;
+    if (state.loading) return;
     setLoading(true);
     setNotice('Reading saved matches...', 'loading');
     try {
@@ -358,7 +357,7 @@ export function initializeDashboard() {
       state.supportComparisons = comparisons;
       state.complete = true;
       setNotice(`Loaded ${int(state.matches.length)} matches.`, 'success');
-      if (payload.setup?.backfill) showBackfill(payload.setup);
+      if (payload.setup?.update) showUpdate(payload.setup);
     } catch (error) {
       setNotice(`${error.message} ${state.matches.length ? 'Previously loaded games are still shown.' : ''}`, 'error');
       return false;
@@ -370,53 +369,22 @@ export function initializeDashboard() {
   }
 
   resumeButton.addEventListener('click', load);
-  backfillButton.addEventListener('click', async () => {
-    if (state.loading || state.updating || state.backfilling) return;
-    state.backfilling = true;
-    setLoading(false);
-    try {
-      const response = await fetch(scopedUrl('/api/matches/backfill'), {
-        method: 'POST',
-        headers: { 'X-Match-Atlas': 'backfill' },
-      });
-      const status = await response.json();
-      if (!response.ok) throw new Error(status.error);
-      showBackfill(status);
-      if (!state.backfilling) await load();
-    } catch (error) {
-      showBackfill({ phase: 'error', error: error.message });
-    }
-  });
   updateButton.addEventListener('click', async () => {
-    if (state.loading || state.updating || state.backfilling) return;
+    if (state.loading || state.updating) return;
     state.updating = true;
     setLoading(false);
-    updateButton.textContent = 'Updating...';
-    setNotice('Checking the latest 100 Ranked Solo/Duo games...', 'loading');
-    let update;
     try {
       const response = await fetch(scopedUrl('/api/matches/refresh'), {
         method: 'POST',
         headers: { 'X-Match-Atlas': 'refresh' },
       });
-      update = await response.json();
-      if (!response.ok) throw new Error(update.error || `HTTP ${response.status}`);
+      const status = await response.json();
+      if (!response.ok) throw new Error(status.error);
+      showUpdate(status);
+      if (!state.updating) await load();
     } catch (error) {
-      setNotice(error.message, 'error');
-      return;
-    } finally {
-      state.updating = false;
-      updateButton.textContent = 'Update';
-      setLoading(false);
-    }
-
-    void loadSoloRank(scopedUrl('/api/rank'));
-    if (await load()) {
-      const added = update.saved === 1 ? '1 new Senna match' : `${update.saved} new Senna matches`;
-      const unavailable = update.unavailable ? ` ${update.unavailable} matches unavailable.` : '';
-      setNotice(`Update complete. ${added} saved.${unavailable}`, 'success');
+      showUpdate({ phase: 'error', error: error.message });
     }
   });
-
   void load();
 }

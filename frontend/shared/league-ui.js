@@ -126,4 +126,4 @@ function makeRuneRow(perks, patch, catalog) {
   return row;
 }
 
-export { int, duration, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog };
+export { int, duration, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog, setRuneIcon };
