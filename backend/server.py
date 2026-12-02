@@ -12,6 +12,7 @@ import sqlite3
 from backend.match_storage import StorageError
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from backend import auth, config, email_auth, riot_client
@@ -132,6 +133,19 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         try:
             url = urlsplit(self.path)
+            if url.path == "/riot.txt":
+                # Render mounts the Riot domain verification file here.
+                verification_file = Path("/etc/secrets/riot.txt")
+                if not verification_file.is_file():
+                    raise ApiError(404, "Riot verification file is not configured.")
+                body = verification_file.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             query = parse_qs(url.query, keep_blank_values=True)
             if url.path == "/api/featured/divine":
                 # This endpoint serves only the separately exported featured profile.
