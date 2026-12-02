@@ -79,21 +79,52 @@ function comparisonValues(match) {
 
 const supportChampionsByClass = {
   Catcher: ['Nautilus', 'Thresh', 'Blitzcrank', 'Zilean', 'Bard', 'Zyra', 'Rakan', 'Morgana'],
-  Enchanter: ['Nami', 'Seraphine', 'Soraka', 'Lulu', 'Karma', 'Yuumi', 'Sona', 'Renata', 'RenataGlasc', 'Janna', 'Milio'],
-  Vanguard: ['Leona', 'Alistar', 'Rell', 'Rammus', 'Sion', 'Zac', 'Malphite', 'Amumu', 'Maokai', 'Gragas'],
+  Enchanter: [
+    'Nami', 'Seraphine', 'Soraka', 'Lulu', 'Karma', 'Yuumi', 'Sona', 'Renata', 'RenataGlasc', 'Janna', 'Milio', 'Ivern',
+  ],
+  Vanguard: [
+    'Leona', 'Alistar', 'Rell', 'Rammus', 'Sion', 'Zac', 'Malphite', 'Amumu', 'Maokai', 'Gragas',
+    'Chogath', 'Ornn', 'Sejuani', 'Nunu', 'Nunu & Willump',
+  ],
   Artillery: ['Lux', 'Velkoz', 'Mel', 'Ziggs', 'Hwei', 'Xerath'],
-  Warden: ['Shen', 'TahmKench', 'Braum', 'Taric', 'Galio'],
-  Battlemage: ['Swain', 'Rumble'],
-  Diver: ['Camille', 'Pantheon', 'Elise', 'JarvanIV', 'Jarvan IV'],
-  Assassin: ['Pyke', 'Fizz', 'Nidalee', 'Shaco'],
-  Skirmisher: ['MasterYi', 'Sylas'],
-  Marksman: ['Ashe', 'MissFortune'],
-  Burst: ['Fiddlesticks', 'Veigar', 'Leblanc', 'Neeko', 'Brand'],
+  Warden: ['Shen', 'TahmKench', 'Braum', 'Taric', 'Galio', 'Poppy'],
+  Battlemage: [
+    'Swain', 'Rumble', 'Heimerdinger', 'Malzahar', 'Taliyah', 'Anivia', 'AurelionSol', 'Azir',
+    'Cassiopeia', 'Karthus', 'Ryze', 'Viktor', 'Vladimir', 'Aurora',
+  ],
+  Diver: [
+    'Camille', 'Pantheon', 'Elise', 'JarvanIV', 'Jarvan IV', 'LeeSin', 'Lee Sin',
+    'Gnar', 'Hecarim', 'Skarner', 'Jayce', 'Singed', 'Briar', 'Diana', 'Irelia', 'Olaf',
+    'RekSai', 'Renekton', 'Vi', 'Warwick', 'MonkeyKing', 'Wukong', 'XinZhao', 'Zaahen',
+  ],
+  Assassin: [
+    'Pyke', 'Fizz', 'Nidalee', 'Shaco', 'Naafiri', 'Nocturne', 'Akali', 'Ekko', 'Evelynn',
+    'Kassadin', 'Katarina', 'Kayn', 'Khazix', 'Locke', 'Qiyana', 'Rengar', 'Talon', 'Zed',
+  ],
+  Skirmisher: [
+    'MasterYi', 'Sylas', 'KSante', 'Lillia', 'Ambessa', 'Jax', 'Kled', 'Belveth', 'Fiora', 'Gwen',
+    'Riven', 'Tryndamere', 'Viego', 'Yasuo', 'Yone',
+  ],
+  Marksman: [
+    'Ashe', 'MissFortune', 'Kaisa', "Kai'Sa", 'Kai’Sa', 'Kayle', 'Teemo', 'Akshan', 'Aphelios',
+    'Caitlyn', 'Corki', 'Draven', 'Ezreal', 'Graves', 'Jhin', 'Jinx', 'Kalista', 'Kindred',
+    'KogMaw', 'Lucian', 'Nilah', 'Quinn', 'Samira', 'Sivir', 'Smolder', 'Tristana', 'Twitch',
+    'Varus', 'Vayne', 'Xayah', 'Yunara', 'Zeri', 'Gangplank',
+  ],
+  Burst: [
+    'Fiddlesticks', 'Veigar', 'Leblanc', 'Neeko', 'Brand', 'Zoe',
+    'Ahri', 'Lissandra', 'TwistedFate', 'Annie', 'Kennen', 'Orianna', 'Syndra', 'Vex',
+  ],
+  Juggernaut: [
+    'Sett', 'Volibear', 'DrMundo', 'Garen', 'Nasus', 'Trundle', 'Mordekaiser',
+    'Shyvana', 'Aatrox', 'Darius', 'Illaoi', 'Udyr', 'Urgot', 'Yorick',
+  ],
   Senna: ['Senna'],
 };
 
+const supportChampionKey = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 const supportClassByChampion = new Map(Object.entries(supportChampionsByClass)
-  .flatMap(([type, names]) => names.map(name => [name.toLowerCase(), type])));
+  .flatMap(([type, names]) => names.map(name => [supportChampionKey(name), type])));
 
 // Reserve 5% for roaming and 2% for epic monster damage, then distribute the remaining 93% using the reference profiles.
 function supportClassWeights(teamplay, teamplayShares, survival, objectives, objectiveShares,
@@ -122,6 +153,28 @@ function supportClassWeights(teamplay, teamplayShares, survival, objectives, obj
   return weights;
 }
 
+// The Juggernaut profile already specifies whole percentages totaling 100.
+const juggernautWeights = {
+  'Kill participation': 18,
+  [roamingMetricLabel]: 5,
+  'Crowd control time': 6,
+  'Picks after immobilizing': 3,
+  'Vision score': 23,
+  Deaths: 8,
+  'Time dead': 5,
+  'Epic monster participation': 4,
+  'Turret damage': 2,
+  'Epic monster damage': 2,
+  'Damage to champions': 3,
+  Kills: 2,
+  KDA: 2,
+  'Damage per gold': 1,
+  'Lane lead (gold + XP)': 3,
+  Gold: 1,
+  Experience: 1,
+  'Damage mitigated': 11,
+};
+
 const supportWeights = {
   Senna: comparisonMetrics.map(metric => Math.round(metric[4])),
   Catcher: supportClassWeights(40, [38, 9, 30, 4, 19], 13, 8, [21, 53, 26], 5, 7, [35, 14, 21, 28], 4, 22),
@@ -135,6 +188,7 @@ const supportWeights = {
   Skirmisher: supportClassWeights(31, [83, 0, 17, 0, 0], 14, 9, [21, 53, 26], 5, 11, [28, 11, 28, 22], 7, 23),
   Marksman: supportClassWeights(32, [89, 0, 11, 0, 0], 16, 9, [26, 50, 25], 5, 12, [32, 14, 27, 22], 2, 24),
   Burst: supportClassWeights(33, [69, 0, 17, 0, 14], 14, 9, [21, 53, 26], 5, 12, [28, 11, 33, 22], 2, 24),
+  Juggernaut: comparisonMetrics.map(([label]) => juggernautWeights[label] ?? 0),
 };
 
 const supportOutputScale = 10000;
@@ -150,7 +204,7 @@ const smoothedSupportMetrics = new Set([
 function calculateSupportComparison(match) {
   const opponent = match.enemySupportStats;
   const enemyName = opponent?.champion || match.opposingSupport || 'Enemy support';
-  const enemyClass = supportClassByChampion.get(enemyName.toLowerCase());
+  const enemyClass = supportClassByChampion.get(supportChampionKey(enemyName));
   const enemyWeights = supportWeights[enemyClass];
   const actual = comparisonValues(match);
   const enemy = opponent ? comparisonValues({
