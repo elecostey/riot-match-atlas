@@ -43,6 +43,7 @@ const card = form.closest('.auth-card');
 const nav = document.getElementById('email-nav');
 const headingElement = document.getElementById('sign-in-heading');
 const signInHeading = headingElement.textContent;
+const signInDescription = document.getElementById('sign-in-description');
 const linkForm = document.getElementById('email-link-form');
 const passwordForm = document.getElementById('email-password-form');
 const emailError = document.getElementById('email-error');
@@ -63,6 +64,7 @@ function showMode() {
   const isEmailMode = Object.hasOwn(emailModes, mode);
   demoSection.hidden = isEmailMode;
   form.hidden = isEmailMode;
+  signInDescription.hidden = isEmailMode;
   linkForm.hidden = true;
   passwordForm.hidden = true;
   error.hidden = true;

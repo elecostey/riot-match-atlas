@@ -56,7 +56,7 @@ h1 span{color:var(--gold)}
 .rank-emblem{width:52px;height:44px;object-fit:contain;flex:none}
 .account-setup{margin:20px 0 36px;padding:clamp(20px,4vw,36px);border:1px solid #30394a;border-top-color:#a88b58;border-radius:12px;background:linear-gradient(160deg,#191e28,#121824 65%)}
 .account-setup h2{font-size:clamp(20px,3vw,26px);letter-spacing:-.025em}
-.account-setup .setup-description{margin:8px 0 0;color:#a7b5ca;font-size:13px;line-height:1.55}
+.account-setup .setup-description{margin:8px 0 0;color:#a7b5ca;font-size:16px;line-height:1.55}
 .account-setup form{margin-top:24px}
 .setup-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:14px}
 .setup-fields label{display:grid;gap:8px;min-width:0;color:#d9e1ec;font-size:12px;font-weight:600}
