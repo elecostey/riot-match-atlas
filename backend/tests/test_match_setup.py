@@ -25,7 +25,7 @@ class TestMatchSetup(unittest.TestCase):
                 self.assertEqual(setup.status()["checked"], 3)
                 database.touch()
 
-            with patch.multiple(config, MATCH_DATABASE=database, API_KEY="test",
+            with patch.multiple(config, MATCH_DATABASE=database, MATCH_ATLAS_POSTGRES_DSN="", API_KEY="test",
                                 PLAYER_PUUID="", PLAYER_PUUID_ALIASES=(), PLAYER_PLATFORM="EUW1"), \
                  patch.object(setup, "_progress", {"phase": "idle"}), \
                  patch.object(riot_client, "riot_get", return_value={"puuid": "player"}) as lookup, \
@@ -43,7 +43,7 @@ class TestMatchSetup(unittest.TestCase):
 
     def test_added_account_reads_its_own_database(self):
         with tempfile.TemporaryDirectory() as folder, patch.multiple(
-            config, MATCH_DATABASE=Path(folder) / "matches.sqlite3", API_KEY="test",
+            config, MATCH_DATABASE=Path(folder) / "matches.sqlite3", MATCH_ATLAS_POSTGRES_DSN="", API_KEY="test",
             PLAYER_PUUID="original", PLAYER_PUUID_ALIASES=("original",), PLAYER_PLATFORM="EUW1",
         ), patch.object(setup, "_progress", {}):
             def save_match(account, match_id):

@@ -1,0 +1,36 @@
+.auth-card[data-loading] {
+  visibility: hidden;
+}
+
+.auth-card .setup-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.auth-card #email-link-form .setup-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-card :is([role="status"], [role="alert"]) {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.auth-card [role="alert"] {
+  color: var(--red);
+}
+
+.auth-card [role="status"] {
+  color: var(--green);
+}
+
+.auth-card .page-nav {
+  flex-wrap: wrap;
+  margin-top: 16px;
+  margin-inline-start: -10px;
+}
+
+@media (max-width: 630px) {
+  .auth-card .setup-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

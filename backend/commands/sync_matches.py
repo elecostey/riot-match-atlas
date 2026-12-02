@@ -15,13 +15,14 @@ from backend.features.matches import sync
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("backfill", "refresh", "timelines"))
-    parser.add_argument("--platform", default=config.default_account().platform, type=str.upper)
+    parser.add_argument("--platform", type=str.upper)
     args = parser.parse_args()
     try:
+        platform = args.platform or config.default_account().platform
         if args.mode == "timelines":
-            sync.backfill_item_order(args.platform)
+            sync.backfill_item_order(platform)
         else:
-            sync.sync_matches(args.platform, args.mode == "backfill")
+            sync.sync_matches(platform, args.mode == "backfill")
     except (riot_client.ApiError, sqlite3.Error, StorageError, URLError, OSError, ValueError) as exc:
         parser.exit(1, f"Sync stopped: {exc}\n")
     except KeyboardInterrupt:

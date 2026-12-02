@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0a0e17" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Sign in to Match Atlas</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/features/dashboard/dashboard.css" />
+  <link rel="stylesheet" href="/features/auth/sign-in.css" />
+  <script type="module" src="/features/auth/sign-in.js"></script>
+</head>
+<body>
+  <div class="page-glows" aria-hidden="true">
+    <div class="page-glow page-glow-one"></div>
+    <div class="page-glow page-glow-two"></div>
+  </div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-symbol" aria-hidden="true">&#9672;</span>
+        <span>MATCH<span class="brand-accent">ATLAS</span></span>
+      </div>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="page-title">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> THE SEASON IN NUMBERS</div>
+          <h1 id="page-title">Every match.<br /><span>One clear picture.</span></h1>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div>
+          <div class="hero-diamond">&#9672;</div>
+          <span class="orbit-point point-a"></span><span class="orbit-point point-b"></span>
+        </div>
+      </section>
+
+      <section class="panel account-setup auth-card" aria-labelledby="sign-in-heading" data-loading data-email-options="off">
+        <h2 id="sign-in-heading" tabindex="-1">Sign in to Match Atlas</h2>
+        <form id="sign-in-form" method="post" action="/api/sign-in">
+          <div class="setup-fields">
+            <label>Email or username <input name="username" autocomplete="username" maxlength="254" required /></label>
+            <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required /></label>
+          </div>
+          <div class="setup-actions">
+            <button class="secondary-btn setup-primary" type="submit">Sign in</button>
+          </div>
+          <p id="sign-in-error" role="alert" hidden></p>
+        </form>
+        <form id="email-link-form" method="post" hidden>
+          <div class="setup-fields">
+            <label>Email <input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          </div>
+          <div class="setup-actions">
+            <button class="secondary-btn setup-primary" type="submit">Send link</button>
+          </div>
+        </form>
+        <form id="email-password-form" method="post" hidden>
+          <div class="setup-fields">
+            <label>Password <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
+            <label>Confirm password <input name="confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="256" required /></label>
+          </div>
+          <div class="setup-actions">
+            <button class="secondary-btn setup-primary" type="submit">Save password</button>
+          </div>
+        </form>
+        <p id="email-status" role="status" hidden></p>
+        <p id="email-error" role="alert" hidden></p>
+        <nav class="page-nav" aria-label="Account options" id="email-nav" hidden>
+          <a href="/sign-in?mode=sign-up">Create account</a>
+          <a href="/sign-in?mode=reset">Forgot password?</a>
+          <a href="/sign-in">Sign in</a>
+        </nav>
+      </section>
+    </main>
+    <footer class="footer">
+      <span>Built with Riot's official public match API</span>
+      <span>Not endorsed by Riot Games. League of Legends is a trademark of Riot Games.</span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-"""Open PostgreSQL connections and route each account to its own schema.
+"""Open PostgreSQL connections for match schemas and the account registry.
 
 The match repository owns the tables. This file handles connection lifetime,
 SQL placeholders, and transactions for the optional PostgreSQL backend.
@@ -28,16 +28,19 @@ class PostgresDatabase:
         return self.connection.transaction()
 
 
-@contextmanager
 def open_postgres(path, *, existing=False):
+    account_id = "default" if path == config.MATCH_DATABASE else path.parent.name
+    return open_postgres_schema(f"match_atlas_{account_id}", existing=existing)
+
+
+@contextmanager
+def open_postgres_schema(schema, *, existing=False):
     try:
         import psycopg
         from psycopg import sql
     except ImportError as exc:
         raise StorageError("Install requirements-postgres.txt to use PostgreSQL.") from exc
 
-    account_id = "default" if path == config.MATCH_DATABASE else path.parent.name
-    schema = f"match_atlas_{account_id}"
     identifier = sql.Identifier(schema)
     try:
         with psycopg.connect(config.MATCH_ATLAS_POSTGRES_DSN, autocommit=True) as connection:

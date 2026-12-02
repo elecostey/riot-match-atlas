@@ -1,94 +1,48 @@
-﻿"""Register Riot accounts, keep their SQLite files separate, and import matches.
+"""Look up Riot accounts and run or resume their initial match import.
 
-Dashboard requests select accounts by local ID. Import workers keep the account
-they started with, even when the dashboard switches to another account.
+The account registry saves account details and import completion. Each worker
+keeps its selected account even if the dashboard switches to another account.
 """
 
-import json
 import logging
-import re
 import threading
 from urllib.parse import quote
 from uuid import uuid4
 
 from backend import config, riot_client
 
-from . import repository, sync
+from . import account_registry, repository, sync
+from .account_registry import DEFAULT_ID, get_account, list_accounts
 
 
-DEFAULT_ID = "default"
 sync_lock = threading.Lock()
 _progress = {}
 
 
-def database_path(account_id):
-    if account_id == DEFAULT_ID:
-        return config.MATCH_DATABASE
-    if not isinstance(account_id, str) or not re.fullmatch(r"[a-f0-9]{32}", account_id):
-        raise riot_client.ApiError(404, "Account not found.")
-    return config.MATCH_DATABASE.parent / "accounts" / account_id / "matches.sqlite3"
-
-
-def metadata_path(account_id):
-    return database_path(account_id).with_name("match-atlas-account.json")
-
-
-def read_account(account_id):
-    path = metadata_path(account_id)
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-
-
-def get_account(account_id=DEFAULT_ID):
-    if account_id == DEFAULT_ID:
-        return config.default_account()
-    saved = read_account(account_id)
-    if not saved:
-        raise riot_client.ApiError(404, "Account not found.")
-    return config.MatchAccount(saved["puuid"], (saved["puuid"],), saved["platform"], database_path(account_id))
-
-
-def save_account(account_id, account):
-    path = metadata_path(account_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(account), encoding="utf-8")
-    temporary.replace(path)
-
-
-def list_accounts():
-    accounts = []
-    default = get_account()
-    if default.puuid:
-        saved = read_account(DEFAULT_ID)
-        name = saved.get("name") if saved.get("puuid") == default.puuid else None
-        accounts.append({"id": DEFAULT_ID, "name": name or "Existing account", "platform": default.platform})
-    root = config.MATCH_DATABASE.parent / "accounts"
-    for path in sorted(root.glob("*/match-atlas-account.json")):
-        account_id = path.parent.name
-        if not re.fullmatch(r"[a-f0-9]{32}", account_id):
-            continue
-        saved = read_account(account_id)
-        accounts.append({"id": account_id, "name": saved["name"], "platform": saved["platform"]})
-    return accounts
-
-
-def status(account_id=DEFAULT_ID):
-    account = get_account(account_id)
-    saved = read_account(account_id)
+def status(account_id=DEFAULT_ID, *, owner=None):
+    if owner is not None and account_id is None:
+        return {
+            "phase": "idle", "accountId": DEFAULT_ID, "accounts": [], "authenticated": True,
+            "ready": False, "configured": False, "keyConfigured": bool(config.API_KEY),
+            "platform": config.PLAYER_PLATFORM, "platforms": list(riot_client.PLATFORM_TO_CLUSTER),
+        }
+    saved = account_registry.read_account(account_id)
+    account = get_account(account_id, saved=saved)
     managed = saved.get("puuid") == account.puuid
     ready = bool(account.puuid and (not managed or saved.get("complete"))
                  and repository.database_exists(account))
     return {
         **_progress.get(account_id, {"phase": "idle"}),
-        "accountId": account_id, "accounts": list_accounts(),
+        "accountId": account_id, "accounts": list_accounts(owner=owner),
+        "authenticated": owner is not None,
         "nameLookupNeeded": ready and account_id == DEFAULT_ID and not (managed and saved.get("name")),
         "ready": ready, "configured": bool(account.puuid), "keyConfigured": bool(config.API_KEY),
         "platform": account.platform, "platforms": list(riot_client.PLATFORM_TO_CLUSTER),
     }
 
 
-def lookup_name(account_id):
-    current = status(account_id)
+def lookup_name(account_id, *, owner=None):
+    current = status(account_id, owner=owner)
     if not current["nameLookupNeeded"] or not config.API_KEY:
         return current
     if not sync_lock.acquire(blocking=False):
@@ -98,9 +52,11 @@ def lookup_name(account_id):
         path = f"/riot/account/v1/accounts/by-puuid/{quote(account.puuid, safe='')}"
         result = riot_client.riot_get(riot_client.get_region(account.platform), path)
         if isinstance(result, dict) and result.get("gameName") and result.get("tagLine"):
-            save_account(account_id, {"puuid": account.puuid, "platform": account.platform,
-                                      "name": f'{result["gameName"]}#{result["tagLine"]}', "complete": True})
-        return status(account_id)
+            account_registry.save_account(account_id, {
+                "puuid": account.puuid, "platform": account.platform,
+                "name": f'{result["gameName"]}#{result["tagLine"]}', "complete": True,
+            }, aliases=account.aliases)
+        return status(account_id, owner=owner)
     finally:
         sync_lock.release()
 
@@ -112,7 +68,7 @@ def run_import(account_id, account, saved):
     try:
         report(0, 0)
         sync.sync_matches(account.platform, backfill=True, on_progress=report, account=account)
-        save_account(account_id, {**saved, "complete": True})
+        account_registry.save_account(account_id, {**saved, "complete": True}, aliases=account.aliases)
         _progress[account_id] = {**_progress[account_id], "phase": "complete"}
     except riot_client.ApiError as exc:
         _progress[account_id] = {"phase": "error", "error": str(exc)}
@@ -146,30 +102,35 @@ def resolve_riot_id(riot_id, platform):
             "name": f'{result.get("gameName") or game_name}#{result.get("tagLine") or tag}'}
 
 
-def start(riot_id, platform, account_id=DEFAULT_ID, *, add=False):
+def start(riot_id, platform, account_id=DEFAULT_ID, *, add=False, owner=None):
     if not sync_lock.acquire(blocking=False):
         raise riot_client.ApiError(409, "A match import or update is already running.")
     try:
         if not config.API_KEY:
             raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env and restart the server.")
-        account = get_account(account_id)
-        if not add and status(account_id)["ready"]:
+        account = get_account(account_id) if account_id is not None else None
+        if not add and account is not None and status(account_id, owner=owner)["ready"]:
             raise riot_client.ApiError(409, "This account already has an imported database.")
-        if add or not account.puuid:
-            if not add and repository.database_exists(account):
-                raise riot_client.ApiError(409, "An existing database needs its original RIOT_PLAYER_PUUID in .env.")
+        new_account = add or account is None
+        if new_account or not account.puuid:
+            if not new_account and repository.database_exists(account):
+                message = ("Migrate the existing Riot account registry before importing."
+                           if config.MATCH_ATLAS_POSTGRES_DSN
+                           else "An existing database needs its original RIOT_PLAYER_PUUID in .env.")
+                raise riot_client.ApiError(409, message)
             saved = resolve_riot_id(riot_id, platform)
             for entry in list_accounts():
                 existing = get_account(entry["id"])
                 if saved["puuid"] in existing.aliases or saved["puuid"] == existing.puuid:
                     raise riot_client.ApiError(409, "This Riot account is already listed.")
-            if add:
+            if new_account:
                 account_id = uuid4().hex
-            account = config.MatchAccount(saved["puuid"], (saved["puuid"],), platform, database_path(account_id))
+            account = account_registry.match_account(account_id, saved)
         else:
-            saved = {"puuid": account.puuid, "platform": account.platform, **read_account(account_id)}
+            saved = {"puuid": account.puuid, "platform": account.platform, **account_registry.read_account(account_id)}
         saved["complete"] = False
-        save_account(account_id, saved)
+        account_registry.save_account(account_id, saved, aliases=account.aliases,
+                                      owner=owner if new_account else None)
         _progress[account_id] = {"phase": "starting"}
         threading.Thread(target=run_import, args=(account_id, account, saved), daemon=True).start()
         return account_id

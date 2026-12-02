@@ -10,7 +10,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MATCH_DATABASE = ROOT / "data" / "matches.sqlite3"
-HOST = "127.0.0.1"  # Local use only: never publish a development key through this server.
 REQUEST_DELAY_SECONDS = 1.3
 SEASON_START = int(datetime(2026, 7, 29, 10, tzinfo=timezone.utc).timestamp())
 SOLO_QUEUE = 420
@@ -39,11 +38,21 @@ def load_env_file(path: Path = ROOT / ".env") -> None:
 
 load_env_file()
 MATCH_ATLAS_POSTGRES_DSN = os.environ.get("MATCH_ATLAS_POSTGRES_DSN", "").strip()
+AUTH_ENABLED = os.environ.get("MATCH_ATLAS_AUTH", "") == "1"
+AUTH_SECURE_COOKIE = os.environ.get("MATCH_ATLAS_AUTH_SECURE_COOKIE", "1") != "0"
+SIGN_UP_ENABLED = os.environ.get("MATCH_ATLAS_SIGN_UP", "") == "1"
+PUBLIC_URL = os.environ.get("MATCH_ATLAS_PUBLIC_URL", "").rstrip("/")
+SMTP_HOST = os.environ.get("MATCH_ATLAS_SMTP_HOST", "")
+SMTP_PORT = os.environ.get("MATCH_ATLAS_SMTP_PORT", "587")
+SMTP_FROM = os.environ.get("MATCH_ATLAS_SMTP_FROM", "")
+SMTP_USERNAME = os.environ.get("MATCH_ATLAS_SMTP_USERNAME", "")
+SMTP_PASSWORD = os.environ.get("MATCH_ATLAS_SMTP_PASSWORD", "")
 API_KEY = os.environ.get("RIOT_API_KEY", "").strip()
 PLAYER_PUUID = os.environ.get("RIOT_PLAYER_PUUID", "").strip()
 PLAYER_PUUID_ALIASES = tuple(filter(None, (
     PLAYER_PUUID, os.environ.get("RIOT_LEGACY_PLAYER_PUUID", "").strip(),
 )))
+HOST = os.environ.get("MATCH_ATLAS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "3000"))
 PLAYER_PLATFORM = "EUW1"
 
@@ -57,10 +66,23 @@ class MatchAccount:
 
 
 def default_account():
+    if MATCH_ATLAS_POSTGRES_DSN:
+        from backend.features.matches import account_registry
+
+        return account_registry.get_account(account_registry.DEFAULT_ID)
+    return legacy_default_account()
+
+
+def legacy_default_account():
     saved = read_setup_account()
     if saved:
-        aliases = PLAYER_PUUID_ALIASES if PLAYER_PUUID == saved["puuid"] else ()
-        return MatchAccount(saved["puuid"], tuple(dict.fromkeys((saved["puuid"], *aliases))),
+        if PLAYER_PUUID == saved["puuid"]:
+            aliases = PLAYER_PUUID_ALIASES
+        elif not PLAYER_PUUID:
+            aliases = (os.environ.get("RIOT_LEGACY_PLAYER_PUUID", "").strip(),)
+        else:
+            aliases = ()
+        return MatchAccount(saved["puuid"], tuple(dict.fromkeys(filter(None, (saved["puuid"], *aliases)))),
                             saved["platform"], MATCH_DATABASE)
     return MatchAccount(PLAYER_PUUID, PLAYER_PUUID_ALIASES, PLAYER_PLATFORM, MATCH_DATABASE)
 
@@ -79,6 +101,6 @@ def use_setup_account(account):
     PLAYER_PLATFORM = account["platform"]
 
 
-saved_account = read_setup_account()
+saved_account = {} if MATCH_ATLAS_POSTGRES_DSN else read_setup_account()
 if saved_account and (not PLAYER_PUUID or PLAYER_PUUID == saved_account.get("puuid")):
     use_setup_account(saved_account)

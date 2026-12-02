@@ -9,7 +9,7 @@ import sqlite3
 from contextlib import closing
 
 from backend import config
-from backend.features.matches import repository, setup
+from backend.features.matches import account_registry, repository
 from backend.match_storage import StorageError, open_postgres
 
 
@@ -50,11 +50,11 @@ def main():
     parser.parse_args()
     if not config.MATCH_ATLAS_POSTGRES_DSN:
         parser.error("Set MATCH_ATLAS_POSTGRES_DSN before migrating.")
-    if config.MATCH_DATABASE.is_file() and not setup.get_account().puuid:
+    if config.MATCH_DATABASE.is_file() and not config.legacy_default_account().puuid:
         parser.error("Configure the original Riot account for the default SQLite database.")
     try:
-        accounts = [(entry["id"], setup.get_account(entry["id"])) for entry in setup.list_accounts()]
-        sources = [(account_id, account) for account_id, account in accounts if account.database.is_file()]
+        sources = [(account_id, account) for account_id, account, _ in account_registry.legacy_accounts()
+                   if account.database.is_file()]
         if not sources:
             parser.error("No registered SQLite databases found.")
         for account_id, account in sources:

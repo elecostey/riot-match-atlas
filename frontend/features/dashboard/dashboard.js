@@ -44,6 +44,7 @@ export function initializeDashboard() {
   const accountName = byId('account-name');
   const accountPicker = byId('account-picker');
   const addAccount = byId('add-account');
+  const signOut = byId('sign-out');
   const cancelAccount = byId('cancel-account');
   const pageUrl = new URL(location.href);
   const accountId = pageUrl.searchParams.get('account') || 'default';
@@ -65,6 +66,7 @@ export function initializeDashboard() {
     accountName.hidden = accounts.length !== 1;
     accountPicker.hidden = accounts.length < 2;
     addAccount.hidden = accounts.length === 0;
+    signOut.hidden = !status.authenticated;
     accountName.textContent = accounts[0]?.name ?? '';
     accountPicker.replaceChildren(...accounts.map(account => {
       const option = document.createElement('option');
@@ -83,6 +85,20 @@ export function initializeDashboard() {
   }
 
   accountPicker.addEventListener('change', () => switchAccount(accountPicker.value));
+  signOut.addEventListener('click', async () => {
+    signOut.disabled = true;
+    try {
+      const response = await fetch('/api/sign-out', {
+        method: 'POST', headers: { 'X-Match-Atlas': 'auth' },
+      });
+      if (!response.ok) throw new Error('Could not sign out. Try again.');
+      location.replace('/sign-in');
+    } catch (error) {
+      setNotice(error.message, 'error');
+    } finally {
+      signOut.disabled = false;
+    }
+  });
   addAccount.addEventListener('click', () => {
     adding = true;
     byId('setup-riot-id').value = '';
@@ -155,7 +171,10 @@ export function initializeDashboard() {
       const response = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'setup' },
-        body: JSON.stringify({ riotId: byId('setup-riot-id').value, platform: setupPlatform.value, account: accountId, add: adding }),
+        body: JSON.stringify({
+          riotId: byId('setup-riot-id').value, platform: setupPlatform.value,
+          account: pageUrl.searchParams.get('account'), add: adding,
+        }),
       });
       const status = await response.json();
       if (!response.ok) throw new Error(status.error);
@@ -243,12 +262,20 @@ export function initializeDashboard() {
     setNotice('Reading saved matches...', 'loading');
     try {
       const response = await fetch(scopedUrl('/api/matches?all=1'));
+      if (response.status === 401) {
+        location.replace('/sign-in');
+        return false;
+      }
       let payload;
       try { payload = await response.json(); }
       catch { throw new Error(`Server returned an unexpected response (HTTP ${response.status}).`); }
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.hasMore) throw new Error('Restart the local server to load all saved matches.');
       if (payload.setup) {
+        if (payload.setup.authenticated && payload.setup.accountId !== accountId) {
+          switchAccount(payload.setup.accountId);
+          return false;
+        }
         showSetup(payload.setup);
         if (!payload.setup.ready) {
           setNotice('');
