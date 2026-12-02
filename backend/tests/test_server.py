@@ -4,6 +4,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timezone
 import tempfile
 from pathlib import Path
 import threading
@@ -15,8 +16,17 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from backend import config, riot_client, server
-from backend.features.matches import repository, sync
+from backend.features.matches import repository, setup, sync
 from backend.features.matches import summary as match_summary
+
+
+class TestRankedSeason(unittest.TestCase):
+    def test_rollover_at_configured_start(self):
+        next_start = datetime(2027, 1, 15, 11, tzinfo=timezone.utc)
+        next_timestamp = int(next_start.timestamp())
+        with patch.object(config, "RANKED_SEASON_STARTS", {2026: 1767830400, 2027: next_timestamp}):
+            self.assertEqual(config.active_ranked_season(datetime(2027, 1, 1, tzinfo=timezone.utc))[0], 2026)
+            self.assertEqual(config.active_ranked_season(next_start), (2027, next_timestamp))
 
 
 def setUpModule():
@@ -67,6 +77,28 @@ class TestHTTP(unittest.TestCase):
                 return resp.status, resp.read(), resp.headers
         except HTTPError as err:
             return err.code, err.read(), err.headers
+
+    def test_backfill_uses_the_selected_account_and_rejects_guests(self):
+        request = Request(self.base + "/api/matches/backfill?account=second", method="POST",
+                          headers={"X-Match-Atlas": "backfill"})
+        with patch.object(config, "AUTH_ENABLED", True), patch.object(
+            server.auth, "session_user", return_value=None
+        ), patch.object(setup, "start_backfill") as start:
+            with self.assertRaises(HTTPError) as error:
+                urlopen(request, timeout=5)
+            self.assertEqual(error.exception.code, 401)
+            error.exception.close()
+            start.assert_not_called()
+        with patch.object(config, "AUTH_ENABLED", True), patch.object(
+            server.auth, "session_user", return_value="owner"
+        ), patch.object(server.auth, "select_account", return_value="second") as select, patch.object(
+            setup, "start_backfill"
+        ) as start, patch.object(setup, "status", return_value={"backfill": True, "phase": "starting"}):
+            with urlopen(request, timeout=5) as response:
+                self.assertEqual(response.status, 202)
+                self.assertTrue(json.load(response)["backfill"])
+            select.assert_called_once_with("owner", "second")
+            start.assert_called_once_with("second", owner="owner")
 
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),
@@ -192,7 +224,7 @@ class TestHTTP(unittest.TestCase):
             if endpoint.endswith("/ids"):
                 self.assertEqual(params["count"], 100)
                 self.assertEqual(params["queue"], 420)
-                self.assertEqual(params["startTime"], 1785319200)
+                self.assertEqual(params["startTime"], config.active_ranked_season()[1])
                 self.assertEqual(endpoint, f"/lol/match/v5/matches/by-puuid/{config.PLAYER_PUUID}/ids")
                 start = params["start"]
                 offsets.append(start)
@@ -210,7 +242,9 @@ class TestHTTP(unittest.TestCase):
                 raise riot_client.ApiError(404, "Missing match")
             return details(match_id)
 
-        with patch.object(config, "API_KEY", "FAKE-TEST-KEY"), patch.object(
+        with patch.object(config, "read_setup_account", return_value={}), patch.object(
+            config, "API_KEY", "FAKE-TEST-KEY"
+        ), patch.object(
             riot_client, "riot_get", side_effect=upstream
         ), patch.object(sync, "item_catalog", return_value={"6620": {"name": "Echoes of Helia"}}):
             sync.get_match_details("europe", archive_id)

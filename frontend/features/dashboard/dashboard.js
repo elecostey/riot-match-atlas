@@ -35,6 +35,7 @@ export function initializeDashboard() {
   const notice = byId('notice');
   const resumeButton = byId('resume-btn');
   const updateButton = byId('update-btn');
+  const backfillButton = byId('backfill-btn');
   const setupPanel = byId('account-setup');
   const setupForm = byId('setup-form');
   const setupFields = byId('setup-account-fields');
@@ -70,6 +71,7 @@ export function initializeDashboard() {
   let adding = false;
   let lookedUpName = false;
   let setupPoll;
+  let backfillPoll;
 
   function switchAccount(id) {
     if (id === 'default') pageUrl.searchParams.delete('account');
@@ -133,6 +135,7 @@ export function initializeDashboard() {
     setupPanel.hidden = status.ready && !adding;
     results.hidden = !status.ready || adding;
     updateButton.hidden = !status.ready || adding;
+    backfillButton.hidden = !status.ready || adding || !status.keyConfigured;
     cancelAccount.hidden = !adding;
     byId('setup-heading').textContent = adding ? 'Add a Riot account' : 'Import your Senna matches';
     if (setupPanel.hidden) return;
@@ -208,7 +211,8 @@ export function initializeDashboard() {
 
   const state = {
     matches: [],
-    loading: false, updating: false, complete: false, supportScores: new Map(), supportComparisons: new Map()
+    loading: false, updating: false, backfilling: false, complete: false,
+    supportScores: new Map(), supportComparisons: new Map()
   };
 
   function setNotice(message, type = 'info') {
@@ -219,9 +223,43 @@ export function initializeDashboard() {
 
   function setLoading(loading) {
     state.loading = loading;
-    updateButton.disabled = loading || state.updating;
+    backfillButton.disabled = updateButton.disabled = loading || state.updating || state.backfilling;
     matchHistory.updateSortControls();
     resumeButton.hidden = loading || state.updating || state.complete;
+  }
+
+  function showBackfill(status) {
+    clearTimeout(backfillPoll);
+    state.backfilling = status.phase === 'starting' || status.phase === 'importing';
+    backfillButton.textContent = state.backfilling ? 'Backfilling…' : 'Backfill season';
+    setLoading(state.loading);
+    if (state.backfilling) {
+      setNotice(`Backfill: ${int(status.checked)} games checked · ${int(status.saved)} new Senna matches saved.`, 'loading');
+      backfillPoll = setTimeout(pollBackfill, 2000);
+    } else if (status.phase === 'complete') {
+      setNotice(`Backfill complete. ${int(status.saved)} new Senna matches saved.`, 'success');
+    } else if (status.phase === 'error') {
+      setNotice(status.error, 'error');
+    }
+  }
+
+  async function pollBackfill() {
+    try {
+      const response = await fetch(scopedUrl('/api/setup'));
+      const status = await response.json();
+      if (!response.ok) throw new Error(status.error);
+      if (status.phase === 'complete' || status.phase === 'error') {
+        showBackfill(status);
+        await load();
+      }
+      else if (status.backfill) showBackfill(status);
+      else {
+        showBackfill({ phase: 'error', error: 'Backfill interrupted. Run it again to continue from saved matches.' });
+      }
+    } catch {
+      setNotice('Waiting for the server to report backfill progress…', 'loading');
+      backfillPoll = setTimeout(pollBackfill, 4000);
+    }
   }
 
 
@@ -287,6 +325,9 @@ export function initializeDashboard() {
       catch { throw new Error(`Server returned an unexpected response (HTTP ${response.status}).`); }
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.hasMore) throw new Error('Restart the local server to load all saved matches.');
+      if (!featured && payload.seasonYear) {
+        byId('results-heading').textContent = `Senna support ranked season ${payload.seasonYear}`;
+      }
       if (payload.setup) {
         if (payload.setup.authenticated && payload.setup.accountId !== accountId) {
           switchAccount(payload.setup.accountId);
@@ -317,6 +358,7 @@ export function initializeDashboard() {
       state.supportComparisons = comparisons;
       state.complete = true;
       setNotice(`Loaded ${int(state.matches.length)} matches.`, 'success');
+      if (payload.setup?.backfill) showBackfill(payload.setup);
     } catch (error) {
       setNotice(`${error.message} ${state.matches.length ? 'Previously loaded games are still shown.' : ''}`, 'error');
       return false;
@@ -328,8 +370,25 @@ export function initializeDashboard() {
   }
 
   resumeButton.addEventListener('click', load);
+  backfillButton.addEventListener('click', async () => {
+    if (state.loading || state.updating || state.backfilling) return;
+    state.backfilling = true;
+    setLoading(false);
+    try {
+      const response = await fetch(scopedUrl('/api/matches/backfill'), {
+        method: 'POST',
+        headers: { 'X-Match-Atlas': 'backfill' },
+      });
+      const status = await response.json();
+      if (!response.ok) throw new Error(status.error);
+      showBackfill(status);
+      if (!state.backfilling) await load();
+    } catch (error) {
+      showBackfill({ phase: 'error', error: error.message });
+    }
+  });
   updateButton.addEventListener('click', async () => {
-    if (state.loading || state.updating) return;
+    if (state.loading || state.updating || state.backfilling) return;
     state.updating = true;
     setLoading(false);
     updateButton.textContent = 'Updating...';

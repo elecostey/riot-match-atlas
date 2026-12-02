@@ -91,6 +91,7 @@ def needs_timeline_data(row):
 
 def backfill_item_order(platform):
     account = config.default_account()
+    _, season_start = config.active_ranked_season()
     if not config.API_KEY:
         raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env before syncing.")
     cluster = riot_client.get_region(platform)
@@ -98,7 +99,7 @@ def backfill_item_order(platform):
     page_size = repository.MATCH_PAGE_SIZE
     with repository.open_database(account=account) as database:
         while True:
-            rows = repository.read_match_page(platform, cluster, config.SEASON_START, start, page_size, account=account)
+            rows = repository.read_match_page(platform, cluster, season_start, start, page_size, account=account)
             for row in rows[:page_size]:
                 if needs_timeline_data(row):
                     ordered += save_item_order(database, cluster, row, account)
@@ -225,7 +226,7 @@ def sync_matches(platform, backfill, *, on_progress=None, account=None):
     cluster = riot_client.get_region(platform)
     endpoint = f"/lol/match/v5/matches/by-puuid/{quote(account.puuid, safe='')}/ids"
     start = 0
-    season_start = config.SEASON_START
+    _, season_start = config.active_ranked_season()
     counts = {"saved": 0, "existing": 0, "filtered": 0, "unavailable": 0}
     checked = 0
     rank_cache = None if backfill else {}

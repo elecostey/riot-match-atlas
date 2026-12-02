@@ -61,22 +61,40 @@ def lookup_name(account_id, *, owner=None):
         sync_lock.release()
 
 
-def run_import(account_id, account, saved):
+def run_import(account_id, account, saved=None):
     def report(checked, count):
-        _progress[account_id] = {"phase": "importing", "checked": checked, "saved": count}
+        _progress[account_id] = {**_progress[account_id], "phase": "importing", "checked": checked, "saved": count}
 
     try:
         report(0, 0)
         sync.sync_matches(account.platform, backfill=True, on_progress=report, account=account)
-        account_registry.save_account(account_id, {**saved, "complete": True}, aliases=account.aliases)
+        if saved is not None:
+            account_registry.save_account(account_id, {**saved, "complete": True}, aliases=account.aliases)
         _progress[account_id] = {**_progress[account_id], "phase": "complete"}
     except riot_client.ApiError as exc:
-        _progress[account_id] = {"phase": "error", "error": str(exc)}
+        _progress[account_id] = {**_progress[account_id], "phase": "error", "error": str(exc)}
     except Exception:
         logging.exception("Initial match import failed")
-        _progress[account_id] = {"phase": "error", "error": "Import stopped. Try again to continue with your saved matches."}
+        _progress[account_id] = {**_progress[account_id], "phase": "error",
+                                 "error": "Import stopped. Try again to continue with your saved matches."}
     finally:
         sync_lock.release()
+
+
+def start_backfill(account_id, *, owner=None):
+    if not sync_lock.acquire(blocking=False):
+        raise riot_client.ApiError(409, "A match import or update is already running.")
+    try:
+        if not config.API_KEY:
+            raise riot_client.ApiError(503, "Riot API key is not configured.")
+        if account_id is None or not status(account_id, owner=owner)["ready"]:
+            raise riot_client.ApiError(409, "Import this Riot account before starting a season backfill.")
+        account = get_account(account_id)
+        _progress[account_id] = {"phase": "starting", "backfill": True, "checked": 0, "saved": 0}
+        threading.Thread(target=run_import, args=(account_id, account), daemon=True).start()
+    except Exception:
+        sync_lock.release()
+        raise
 
 
 def resolve_riot_id(riot_id, platform):

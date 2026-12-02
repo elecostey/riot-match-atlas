@@ -75,7 +75,8 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
     platform = query.get("platform", [account.platform])[0].strip().upper()
     cluster = riot_client.get_region(platform)
     from_date = query.get("from", [""])[0].strip()
-    start_time = max(get_start_time(from_date), config.SEASON_START) if from_date else config.SEASON_START
+    season_year, season_start = config.active_ranked_season()
+    start_time = max(get_start_time(from_date), season_start) if from_date else season_start
     start_value = query.get("start", ["0"])[0]
     if not re.fullmatch(r"[0-9]{1,9}", start_value):
         raise ApiError(400, "Invalid pagination offset.")
@@ -90,7 +91,7 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
         rows = repository.read_match_page(platform, cluster, start_time, start, page_size, account=account)
     matches = rows[:page_size]
     return {
-        "platform": platform, "matches": matches, "count": len(matches),
+        "platform": platform, "matches": matches, "count": len(matches), "seasonYear": season_year,
         "nextStart": start + len(matches), "hasMore": page_size is not None and len(rows) > page_size,
     }
 
@@ -232,6 +233,18 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             return
         if url.path == "/api/setup":
             self.start_setup()
+            return
+        if url.path == "/api/matches/backfill":
+            try:
+                if self.headers.get("X-Match-Atlas") != "backfill":
+                    raise ApiError(403, "Use the Backfill season button to start an import.")
+                owner, account_id = self.account_context(parse_qs(url.query).get("account", [None])[0])
+                setup.start_backfill(account_id, owner=owner)
+                self.send_json(202, setup.status(account_id, owner=owner))
+            except ApiError as exc:
+                self.send_json(exc.status, {"error": str(exc)})
+            except StorageError:
+                self.send_json(503, {"error": "The account database is unavailable."})
             return
         if url.path != "/api/matches/refresh":
             self.send_json(405, {"error": "This route does not support POST."})

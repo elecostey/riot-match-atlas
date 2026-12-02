@@ -47,7 +47,7 @@ class TestMatchSetup(unittest.TestCase):
             PLAYER_PUUID="original", PLAYER_PUUID_ALIASES=("original",), PLAYER_PLATFORM="EUW1",
         ), patch.object(setup, "_progress", {}):
             def save_match(account, match_id):
-                row = {"matchId": match_id, "timestamp": config.SEASON_START * 1000,
+                row = {"matchId": match_id, "timestamp": config.active_ranked_season()[1] * 1000,
                        "queueId": 420, "champion": "Senna", "position": "UTILITY"}
                 with repository.open_database(account=account) as database:
                     repository.prepare_sync_tables(database)

@@ -20,7 +20,7 @@ class TestMatchSync(unittest.TestCase):
             if endpoint.endswith("/ids"):
                 return ["EUW1_senna", "EUW1_lux"]
             champion = "Senna" if endpoint.endswith("senna") else "Lux"
-            return {"info": {"queueId": 420, "gameStartTimestamp": config.SEASON_START * 1000,
+            return {"info": {"queueId": 420, "gameStartTimestamp": config.active_ranked_season()[1] * 1000,
                              "participants": [{"puuid": "player", "championName": champion,
                                                "teamPosition": "UTILITY"}]}}
 

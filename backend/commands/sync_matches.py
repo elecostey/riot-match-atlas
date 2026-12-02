@@ -9,20 +9,24 @@ from urllib.error import URLError
 
 from backend import config, riot_client
 from backend.match_storage import StorageError
-from backend.features.matches import sync
+from backend.features.matches import account_registry, sync
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("backfill", "refresh", "timelines"))
     parser.add_argument("--platform", type=str.upper)
+    parser.add_argument("--account", help="Saved Riot account ID for backfill or refresh.")
     args = parser.parse_args()
     try:
-        platform = args.platform or config.default_account().platform
+        account = account_registry.get_account(args.account) if args.account else config.default_account()
+        platform = args.platform or account.platform
         if args.mode == "timelines":
+            if args.account:
+                parser.error("--account is available for backfill and refresh.")
             sync.backfill_item_order(platform)
         else:
-            sync.sync_matches(platform, args.mode == "backfill")
+            sync.sync_matches(platform, args.mode == "backfill", account=account)
     except (riot_client.ApiError, sqlite3.Error, StorageError, URLError, OSError, ValueError) as exc:
         parser.exit(1, f"Sync stopped: {exc}\n")
     except KeyboardInterrupt:

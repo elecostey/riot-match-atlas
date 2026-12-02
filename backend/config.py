@@ -11,7 +11,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MATCH_DATABASE = ROOT / "data" / "matches.sqlite3"
 REQUEST_DELAY_SECONDS = 1.3
-SEASON_START = int(datetime(2026, 7, 29, 10, tzinfo=timezone.utc).timestamp())
 SOLO_QUEUE = 420
 TARGET_CHAMPION = "Senna"
 SUPPORT_POSITION = "UTILITY"
@@ -37,6 +36,24 @@ def load_env_file(path: Path = ROOT / ".env") -> None:
 
 
 load_env_file()
+_season_schedule = json.loads((ROOT / "backend" / "ranked-seasons.json").read_text(encoding="utf-8"))
+_season_schedule.update(json.loads(os.environ.get("RIOT_RANKED_SEASON_STARTS") or "{}"))
+RANKED_SEASON_STARTS = {
+    int(year): int(datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ")
+                   .replace(tzinfo=timezone.utc).timestamp())
+    for year, start in _season_schedule.items()
+}
+
+
+def active_ranked_season(now=None):
+    """Return the ranked year and UTC cutoff currently in effect."""
+    timestamp = (now if now is not None else datetime.now(timezone.utc)).timestamp()
+    return max(
+        ((year, start) for year, start in RANKED_SEASON_STARTS.items() if start <= timestamp),
+        key=lambda season: season[1],
+    )
+
+
 _featured_divine_path = os.environ.get("FEATURED_DIVINE_SNAPSHOT")
 FEATURED_DIVINE_SNAPSHOT = Path(_featured_divine_path) if _featured_divine_path else None
 MATCH_ATLAS_POSTGRES_DSN = os.environ.get("MATCH_ATLAS_POSTGRES_DSN", "").strip()
