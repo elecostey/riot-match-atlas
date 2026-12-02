@@ -29,8 +29,8 @@ form.addEventListener('submit', async event => {
 });
 
 const emailModes = {
-  'sign-up': ['Create a Match Atlas account', 'If you can sign up with this address, check your inbox for a verification link.'],
-  reset: ['Reset your password', 'If this address has a Match Atlas account, check your inbox for a reset link.'],
+  'sign-up': ['Create a Senna Lab account', 'If you can sign up with this address, check your inbox for a verification link.'],
+  reset: ['Reset your password', 'If this address has a Senna Lab account, check your inbox for a reset link.'],
   'sign-up-complete': ['Set your password', 'Email verified. You can now sign in.'],
   'reset-complete': ['Choose a new password', 'Password updated. You can now sign in.'],
 };

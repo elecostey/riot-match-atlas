@@ -111,7 +111,7 @@ def request_link(email, purpose):
         send_link(email, purpose, token)
     except (OSError, ValueError, smtplib.SMTPException):
         # A generic response protects account existence when delivery fails.
-        logging.error("Match Atlas could not send an account email. Check SMTP configuration.")
+        logging.error("Senna Lab could not send an account email. Check SMTP configuration.")
         with auth.open_registry() as database:
             database.execute("DELETE FROM email_challenges WHERE token_hash = ?", (auth.token_hash(token),))
 

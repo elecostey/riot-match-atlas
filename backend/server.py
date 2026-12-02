@@ -1,4 +1,4 @@
-"""Match Atlas: dependency-free Python backend for Riot Match-V5.
+"""Senna Lab: dependency-free Python backend for Riot Match-V5.
 
 Start with: python -m backend.server
 Serves the existing HTML/CSS/JS frontend plus GET /api/matches.
@@ -113,7 +113,7 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             return None, setup.DEFAULT_ID if requested is None else requested
         owner = auth.session_user(self.session_token())
         if owner is None:
-            raise ApiError(401, "Sign in to Match Atlas.")
+            raise ApiError(401, "Sign in to Senna Lab.")
         return owner, auth.select_account(owner, requested)
 
     def read_json(self):
@@ -255,7 +255,7 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             if not config.AUTH_ENABLED:
                 raise ApiError(404, "Page not found.")
             if self.headers.get("X-Match-Atlas") != "auth":
-                raise ApiError(403, "Use the Match Atlas sign-in form.")
+                raise ApiError(403, "Use the Senna Lab sign-in form.")
             token = self.session_token()
             if path == "/api/sign-in":
                 body = self.read_json()
@@ -286,11 +286,11 @@ def run() -> None:
     if config.AUTH_ENABLED:
         auth.initialize()
     with ThreadingHTTPServer((config.HOST, config.PORT), MatchAtlasHandler) as server:
-        print(f"Match Atlas available at http://{config.HOST}:{server.server_port}", flush=True)
+        print(f"Senna Lab available at http://{config.HOST}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            print("\nStopping Match Atlas.")
+            print("\nStopping Senna Lab.")
 
 
 if __name__ == "__main__":
