@@ -19,6 +19,7 @@ from backend.routes import auth_routes, match_routes
 FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/featured/divine": ("index.html", "text/html; charset=utf-8"),
     "/featured/preview": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
