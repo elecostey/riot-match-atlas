@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,6 +38,7 @@ def load_env_file(path: Path = ROOT / ".env") -> None:
 
 
 load_env_file()
+MATCH_ATLAS_POSTGRES_DSN = os.environ.get("MATCH_ATLAS_POSTGRES_DSN", "").strip()
 API_KEY = os.environ.get("RIOT_API_KEY", "").strip()
 PLAYER_PUUID = os.environ.get("RIOT_PLAYER_PUUID", "").strip()
 PLAYER_PUUID_ALIASES = tuple(filter(None, (
@@ -44,6 +46,23 @@ PLAYER_PUUID_ALIASES = tuple(filter(None, (
 )))
 PORT = int(os.environ.get("PORT", "3000"))
 PLAYER_PLATFORM = "EUW1"
+
+
+@dataclass(frozen=True)
+class MatchAccount:
+    puuid: str
+    aliases: tuple[str, ...]
+    platform: str
+    database: Path
+
+
+def default_account():
+    saved = read_setup_account()
+    if saved:
+        aliases = PLAYER_PUUID_ALIASES if PLAYER_PUUID == saved["puuid"] else ()
+        return MatchAccount(saved["puuid"], tuple(dict.fromkeys((saved["puuid"], *aliases))),
+                            saved["platform"], MATCH_DATABASE)
+    return MatchAccount(PLAYER_PUUID, PLAYER_PUUID_ALIASES, PLAYER_PLATFORM, MATCH_DATABASE)
 
 
 def read_setup_account():

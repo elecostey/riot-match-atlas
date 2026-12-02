@@ -1,6 +1,6 @@
 """Match exported lobby ranks to saved games by time and KDA.
 
-The match repository writes the matched ranks to SQLite.
+The match repository writes the matched ranks to the configured database.
 """
 
 import argparse

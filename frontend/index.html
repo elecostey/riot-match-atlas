@@ -29,7 +29,11 @@
         <a href="/" aria-current="page">Dashboard</a>
         <a href="/draft">Draft Advisor</a>
       </nav>
-      <span class="api-tag"><span class="status-dot"></span> RIOT MATCH-V5 API</span>
+      <div class="dashboard-account">
+        <span id="account-name" hidden></span>
+        <select id="account-picker" aria-label="Riot account" hidden></select>
+        <button id="add-account" class="secondary-btn" type="button" hidden>Add account</button>
+      </div>
     </header>
 
     <main>
@@ -51,14 +55,18 @@
 
       <section id="account-setup" class="panel account-setup" aria-labelledby="setup-heading" hidden>
         <h2 id="setup-heading">Import your Senna matches</h2>
+        <p class="setup-description">Import this season’s Ranked Solo/Duo games played as Senna support.</p>
         <form id="setup-form">
           <div id="setup-account-fields" class="setup-fields">
             <label>Riot ID <input id="setup-riot-id" placeholder="GameName#TagLine" maxlength="100"></label>
             <label>Server <select id="setup-platform"></select></label>
           </div>
-          <button id="setup-submit" class="secondary-btn" type="submit">Import matches</button>
+          <div class="setup-actions">
+            <button id="cancel-account" class="secondary-btn" type="button" hidden>Cancel</button>
+            <button id="setup-submit" class="secondary-btn setup-primary" type="submit">Import matches</button>
+          </div>
         </form>
-        <p id="setup-status" role="status" aria-live="polite"></p>
+        <p id="setup-status" role="status" aria-live="polite" hidden></p>
       </section>
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
         <div class="results-title-row">

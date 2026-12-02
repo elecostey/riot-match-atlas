@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from backend.match_storage import StorageError
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -64,7 +65,8 @@ def get_start_time(value: str) -> int:
 
 
 def get_saved_matches(query: dict[str, list[str]]) -> dict:
-    platform = query.get("platform", [config.PLAYER_PLATFORM])[0].strip().upper()
+    account = setup.get_account(query.get("account", [setup.DEFAULT_ID])[0])
+    platform = query.get("platform", [account.platform])[0].strip().upper()
     cluster = riot_client.get_region(platform)
     from_date = query.get("from", [""])[0].strip()
     start_time = max(get_start_time(from_date), config.SEASON_START) if from_date else config.SEASON_START
@@ -79,7 +81,7 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
     page_size = None if query.get("all") == ["1"] else repository.MATCH_PAGE_SIZE
     rows = []
     if not queue or int(queue) == config.SOLO_QUEUE:
-        rows = repository.read_match_page(platform, cluster, start_time, start, page_size)
+        rows = repository.read_match_page(platform, cluster, start_time, start, page_size, account=account)
     matches = rows[:page_size]
     return {
         "platform": platform, "matches": matches, "count": len(matches),
@@ -101,6 +103,8 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         try:
             url = urlsplit(self.path)
+            query = parse_qs(url.query, keep_blank_values=True)
+            account_id = query.get("account", [setup.DEFAULT_ID])[0]
             if url.path == "/" and {"draftAllies", "draftEnemies"} & parse_qs(
                 url.query, keep_blank_values=True
             ).keys():
@@ -110,14 +114,18 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             if url.path == "/api/rank":
-                self.send_json(200, riot_client.get_solo_rank(platform=config.PLAYER_PLATFORM))
+                account = setup.get_account(account_id)
+                self.send_json(200, riot_client.get_solo_rank(account.puuid, account.platform))
                 return
             if url.path == "/api/setup":
-                self.send_json(200, setup.status())
+                self.send_json(200, setup.status(account_id))
+                return
+            if url.path == "/api/account-name":
+                self.send_json(200, setup.lookup_name(account_id))
                 return
             if url.path == "/api/matches":
-                query = parse_qs(url.query, keep_blank_values=True)
-                self.send_json(200, {**get_saved_matches(query), "setup": setup.status()})
+                current = setup.status(account_id)
+                self.send_json(200, {**get_saved_matches(query), "setup": current})
                 return
             if url.path not in STATIC_FILES:
                 raise ApiError(404, "Page not found.")
@@ -137,10 +145,11 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": "Unexpected server error."})
 
     def do_POST(self) -> None:
-        if self.path == "/api/setup":
+        url = urlsplit(self.path)
+        if url.path == "/api/setup":
             self.start_setup()
             return
-        if self.path != "/api/matches/refresh":
+        if url.path != "/api/matches/refresh":
             self.send_json(405, {"error": "This route does not support POST."})
             return
         if self.headers.get("X-Match-Atlas") != "refresh":
@@ -151,11 +160,13 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             return
         try:
             try:
-                counts = sync.sync_matches(config.PLAYER_PLATFORM, backfill=False)
+                account_id = parse_qs(url.query).get("account", [setup.DEFAULT_ID])[0]
+                account = setup.get_account(account_id)
+                counts = sync.sync_matches(account.platform, backfill=False, account=account)
             except ApiError as exc:
                 self.send_json(exc.status, {"error": str(exc)})
                 return
-            except (OSError, ValueError, sqlite3.Error):
+            except (OSError, ValueError, sqlite3.Error, StorageError):
                 self.send_json(502, {"error": "Match update interrupted. Any matches already saved are still in SQLite."})
                 return
             self.send_json(200, counts)
@@ -175,8 +186,9 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                     raise ValueError()
             except ValueError as exc:
                 raise ApiError(400, "Invalid setup request.") from exc
-            setup.start(body.get("riotId"), body.get("platform"))
-            self.send_json(202, setup.status())
+            account_id = setup.start(body.get("riotId"), body.get("platform"),
+                                     body.get("account", setup.DEFAULT_ID), add=body.get("add") is True)
+            self.send_json(202, setup.status(account_id))
         except ApiError as exc:
             self.send_json(exc.status, {"error": str(exc)})
 

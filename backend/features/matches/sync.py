@@ -45,18 +45,18 @@ def item_catalog(patch):
     return catalog_json(f"/cdn/{version}/data/en_US/item.json")["data"]
 
 
-def enemy_support_roaming(database, cluster, match_id, timeline):
+def enemy_support_roaming(database, cluster, match_id, timeline, account):
     details = repository.get_archived_match(database, cluster, match_id)
     if details is None:
         return None
     participants = details.get("info", {}).get("participants") or []
-    player = next((p for p in participants if p.get("puuid") in config.PLAYER_PUUID_ALIASES), {})
+    player = next((p for p in participants if p.get("puuid") in account.aliases), {})
     enemy = match_summary.opposing_support(participants, player.get("teamId"))
     enemy_id = enemy.get("participantId") if enemy else None
     return match_timeline.roaming_takedowns(timeline, enemy_id) if enemy_id is not None else None
 
 
-def save_item_order(database, cluster, row):
+def save_item_order(database, cluster, row, account):
     platform = row["matchId"].split("_", 1)[0]
     endpoint = f"/lol/match/v5/matches/{quote(row['matchId'], safe='')}/timeline"
     outside_bot = enemy_outside_bot = None
@@ -68,9 +68,9 @@ def save_item_order(database, cluster, row):
         times = [None] * len(row["items"])
         purchases = []
     else:
-        events = match_timeline.player_timeline_events(timeline)
-        outside_bot = match_timeline.roaming_takedowns(timeline)
-        enemy_outside_bot = enemy_support_roaming(database, cluster, row["matchId"], timeline)
+        events = match_timeline.player_timeline_events(timeline, aliases=account.aliases)
+        outside_bot = match_timeline.roaming_takedowns(timeline, aliases=account.aliases)
+        enemy_outside_bot = enemy_support_roaming(database, cluster, row["matchId"], timeline, account)
         times = match_timeline.completion_times_from_events(events, row["items"])
         patch = ".".join((row["gameVersion"] or "").split(".")[:2])
         catalog = item_catalog(patch) if patch else {}
@@ -90,17 +90,18 @@ def needs_timeline_data(row):
 
 
 def backfill_item_order(platform):
+    account = config.default_account()
     if not config.API_KEY:
         raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env before syncing.")
     cluster = riot_client.get_region(platform)
     start = checked = ordered = 0
     page_size = repository.MATCH_PAGE_SIZE
-    with repository.open_database() as database:
+    with repository.open_database(account=account) as database:
         while True:
-            rows = repository.read_match_page(platform, cluster, config.SEASON_START, start, page_size)
+            rows = repository.read_match_page(platform, cluster, config.SEASON_START, start, page_size, account=account)
             for row in rows[:page_size]:
                 if needs_timeline_data(row):
-                    ordered += save_item_order(database, cluster, row)
+                    ordered += save_item_order(database, cluster, row, account)
                     checked += 1
                     if checked % 20 == 0:
                         print(f"Checked {checked} timelines. Found item times for {ordered}.", flush=True)
@@ -146,8 +147,8 @@ def lobby_rank_snapshot(details, platform, rank_cache):
             "captureDelayMs": captured_at - ended_at}
 
 
-def get_match_details(cluster: str, match_id: str, *, archive: bool = True) -> dict:
-    with repository.open_database() as database:
+def get_match_details(cluster: str, match_id: str, *, archive: bool = True, account=None) -> dict:
+    with repository.open_database(account=account) as database:
         repository.prepare_match_archive(database)
         cached = repository.get_archived_match(database, cluster, match_id)
         if cached is not None:
@@ -157,12 +158,12 @@ def get_match_details(cluster: str, match_id: str, *, archive: bool = True) -> d
         if not isinstance(details, dict) or not isinstance(details.get("info"), dict):
             raise riot_client.ApiError(502, "Riot returned invalid match details.")
         if archive:
-            with database:
+            with repository.transaction(database):
                 repository.save_match_payload(database, cluster, match_id, details)
         return details
 
 
-def save_match(database, cluster, match_id, season_start, rank_cache=None):
+def save_match(database, cluster, match_id, season_start, rank_cache, account):
     platform = match_id.split("_", 1)[0]
     row = repository.get_match_summary(database, platform, match_id)
     if row is not None:
@@ -172,26 +173,25 @@ def save_match(database, cluster, match_id, season_start, rank_cache=None):
         if (needs_timeline or needs_rank) and row["champion"] == config.TARGET_CHAMPION:
             details = repository.get_archived_match(database, cluster, match_id)
             if details is not None:
-                summary = match_summary.summarize_match(details, config.PLAYER_PUUID)
+                summary = match_summary.summarize_match(details, account.puuid, aliases=account.aliases)
                 if summary and summary["position"] == config.SUPPORT_POSITION:
                     if needs_rank:
                         snapshot = lobby_rank_snapshot(details, platform, rank_cache)
                         repository.store_lobby_rank(database, platform, match_id, snapshot)
                     if needs_timeline:
-                        save_item_order(database, cluster, row)
+                        save_item_order(database, cluster, row, account)
         return "existing"
 
     if repository.is_role_excluded(database, cluster, match_id):
         return "filtered"
-
     try:
-        details = get_match_details(cluster, match_id, archive=False)
+        details = get_match_details(cluster, match_id, archive=False, account=account)
     except riot_client.ApiError as exc:
         if exc.status != 404:
             raise
         return "unavailable"
 
-    row = match_summary.summarize_match(details, config.PLAYER_PUUID)
+    row = match_summary.summarize_match(details, account.puuid, aliases=account.aliases)
     if row is None:
         return "unavailable"
     if row["champion"] != config.TARGET_CHAMPION or row["position"] != config.SUPPORT_POSITION:
@@ -211,23 +211,25 @@ def save_match(database, cluster, match_id, season_start, rank_cache=None):
         if snapshot:
             row["lobbyRank"] = snapshot
     if repository.save_match_and_summary(database, cluster, platform, match_id, details, row):
-        save_item_order(database, cluster, row)
+        save_item_order(database, cluster, row, account)
         return "saved"
     return "existing"
 
 
-def sync_matches(platform, backfill, *, on_progress=None):
+def sync_matches(platform, backfill, *, on_progress=None, account=None):
+    account = account or config.default_account()
     if not config.API_KEY:
         raise riot_client.ApiError(503, "Set RIOT_API_KEY in .env before syncing.")
-    if not config.PLAYER_PUUID:
+    if not account.puuid:
         raise riot_client.ApiError(503, "Set RIOT_PLAYER_PUUID in .env before syncing.")
     cluster = riot_client.get_region(platform)
-    endpoint = f"/lol/match/v5/matches/by-puuid/{quote(config.PLAYER_PUUID, safe='')}/ids"
+    endpoint = f"/lol/match/v5/matches/by-puuid/{quote(account.puuid, safe='')}/ids"
     start = 0
     season_start = config.SEASON_START
     counts = {"saved": 0, "existing": 0, "filtered": 0, "unavailable": 0}
+    checked = 0
     rank_cache = None if backfill else {}
-    with repository.open_database() as database:
+    with repository.open_database(account=account) as database:
         repository.prepare_sync_tables(database)
         while True:
             ids = riot_client.riot_get(cluster, endpoint, {
@@ -236,10 +238,11 @@ def sync_matches(platform, backfill, *, on_progress=None):
             if not isinstance(ids, list):
                 raise riot_client.ApiError(502, "Riot returned an invalid match list.")
             for match_id in ids:
-                outcome = save_match(database, cluster, match_id, season_start, rank_cache)
+                checked += 1
+                outcome = save_match(database, cluster, match_id, season_start, rank_cache, account)
                 counts[outcome] += 1
                 if on_progress:
-                    on_progress(sum(counts.values()), counts["saved"])
+                    on_progress(checked, counts["saved"])
                 if outcome == "unavailable":
                     print(f"Match unavailable: {match_id}", flush=True)
                 if outcome == "saved" and counts["saved"] % 20 == 0:
@@ -251,4 +254,5 @@ def sync_matches(platform, backfill, *, on_progress=None):
                 flush=True,
             )
             if not backfill or len(ids) < BATCH_SIZE:
-                return counts
+                break
+    return counts

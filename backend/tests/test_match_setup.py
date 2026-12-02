@@ -3,13 +3,14 @@
 Riot and season backfill are mocked so setup uses only temporary files.
 """
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import config, riot_client
-from backend.features.matches import setup, sync
+from backend import config, riot_client, server
+from backend.features.matches import repository, setup, sync
 
 
 class TestMatchSetup(unittest.TestCase):
@@ -17,8 +18,9 @@ class TestMatchSetup(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             database = Path(folder) / "matches.sqlite3"
 
-            def finish(platform, backfill, *, on_progress):
+            def finish(platform, backfill, *, on_progress, account):
                 self.assertEqual((platform, backfill), ("NA1", True))
+                self.assertEqual(account.database, database)
                 on_progress(3, 0)
                 self.assertEqual(setup.status()["checked"], 3)
                 database.touch()
@@ -38,3 +40,28 @@ class TestMatchSetup(unittest.TestCase):
                     with setup.sync_lock:
                         self.assertTrue(setup.status()["ready"])
                 lookup.assert_called_once_with("americas", "/riot/account/v1/accounts/by-riot-id/Player%20Name/1234")
+
+    def test_added_account_reads_its_own_database(self):
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(
+            config, MATCH_DATABASE=Path(folder) / "matches.sqlite3", API_KEY="test",
+            PLAYER_PUUID="original", PLAYER_PUUID_ALIASES=("original",), PLAYER_PLATFORM="EUW1",
+        ), patch.object(setup, "_progress", {}):
+            def save_match(account, match_id):
+                row = {"matchId": match_id, "timestamp": config.SEASON_START * 1000,
+                       "queueId": 420, "champion": "Senna", "position": "UTILITY"}
+                with repository.open_database(account=account) as database:
+                    repository.prepare_sync_tables(database)
+                    database.execute("INSERT INTO match_summaries VALUES (?, ?, ?, ?, json(?))",
+                                     (account.platform, match_id, row["timestamp"], 420, json.dumps(row)))
+                    database.commit()
+
+            save_match(config.default_account(), "EUW1_original")
+            with patch.object(riot_client, "riot_get", return_value={"puuid": "second"}), \
+                 patch.object(sync, "sync_matches", side_effect=lambda *args, account, **kwargs: save_match(account, "NA1_second")):
+                account_id = setup.start("Second#NA1", "NA1", add=True)
+                with setup.sync_lock:
+                    self.assertTrue(setup.status(account_id)["ready"])
+                    self.assertEqual(len(setup.list_accounts()), 2)
+                    self.assertEqual(setup.get_account(account_id).aliases, ("second",))
+                    self.assertEqual(server.get_saved_matches({})["matches"][0]["matchId"], "EUW1_original")
+                    self.assertEqual(server.get_saved_matches({"account": [account_id]})["matches"][0]["matchId"], "NA1_second")

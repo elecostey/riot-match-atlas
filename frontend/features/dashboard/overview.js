@@ -31,12 +31,12 @@ function visibleRankLabel({ tier, division }) {
   return number ? `${name} ${number}` : name;
 }
 
-async function loadSoloRank() {
+async function loadSoloRank(url = '/api/rank') {
   const rank = byId('stat-rank');
   const lp = byId('stat-rank-lp');
   const emblem = byId('stat-rank-emblem');
   try {
-    const response = await fetch('/api/rank');
+    const response = await fetch(url);
     if (!response.ok) throw new Error('Rank request failed');
     const data = await response.json();
     rank.textContent = data.ranked ? visibleRankLabel(data) : 'Unranked';

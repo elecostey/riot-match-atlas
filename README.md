@@ -1,26 +1,29 @@
 ﻿# Match Atlas
 
-Match Atlas is a local dashboard for League of Legends Ranked Solo/Duo games
-played as Senna support. Review match history, compare builds and runes by
-matchup, and use the Draft Advisor to plan items and runes.
+A League of Legends dashboard for reviewing ranked Senna support matches,
+comparing builds and runes, and planning builds with the Draft Advisor.
 
 ## Run locally
 
-You’ll need Python 3.10 or later and a Riot API key. The app uses Python’s
-standard library.
+1. Install Python 3.10 or later. Copy `.env.example` to `.env` and set `RIOT_API_KEY`.
+2. Run `python -m backend.server` from the project folder.
+3. Open [Match Atlas](http://127.0.0.1:3000), enter your Riot ID and server, and click **Import matches**.
 
-1. Clone the repo and open a terminal in the project folder.
-2. Copy `.env.example` to `.env` and set `RIOT_API_KEY`. Keep `.env` local.
-3. Start the server.
+## Optional PostgreSQL setup
 
-   ```bash
-   python -m backend.server
-   ```
+SQLite is the default. To use PostgreSQL, create a database, install the driver
+with `python -m pip install -r requirements-postgres.txt`, and set
+`MATCH_ATLAS_POSTGRES_DSN` in `.env`. To copy existing SQLite matches, stop the
+app and run `python -m backend.commands.migrate_matches`.
 
-4. Open [Match Atlas on localhost](http://127.0.0.1:3000), enter your Riot ID
-   and server, and click **Import matches**. Use **Update** for later games.
-   Existing databases using a PUUID in `.env` can open the dashboard directly.
+For the portable Windows setup, check PostgreSQL from the project folder.
 
-The app stores matches in `data/matches.sqlite3`. If you’re updating an
-older checkout, stop the app and move your existing `matches.sqlite3`
-from the project root into `data/` before starting it again.
+```powershell
+.\data\pg-local\pgsql\bin\pg_isready.exe -h 127.0.0.1 -p 55432
+```
+
+If it reports **no response** and the startup task is installed, run:
+
+```powershell
+Start-ScheduledTask -TaskName "Match Atlas PostgreSQL"
+```

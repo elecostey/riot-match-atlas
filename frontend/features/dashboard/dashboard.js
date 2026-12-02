@@ -9,6 +9,26 @@ import { createPerformanceView } from '../performance/performance-view.js';
 import { calculateSupportComparison } from '../support-impact/scoring.js';
 import { supportAverage, visibleRankLabel, renderOverviewStats, loadSoloRank } from './overview.js';
 
+const serverLabels = {
+  EUW1: 'Europe West (EUW)',
+  EUN1: 'Europe Nordic & East (EUNE)',
+  NA1: 'North America (NA)',
+  LA1: 'Latin America North (LAN)',
+  LA2: 'Latin America South (LAS)',
+  BR1: 'Brazil (BR)',
+  OC1: 'Oceania (OCE)',
+  KR: 'Korea (KR)',
+  JP1: 'Japan (JP)',
+  TR1: 'Türkiye (TR)',
+  RU: 'Russia (RU)',
+  ME1: 'Middle East (ME)',
+  PH2: 'Philippines (PH)',
+  SG2: 'Southeast Asia (SEA)',
+  TH2: 'Thailand (TH)',
+  TW2: 'Taiwan (TW)',
+  VN2: 'Vietnam (VN)',
+};
+
 export function initializeDashboard() {
   const byId = id => document.getElementById(id);
   const results = byId('results');
@@ -21,38 +41,97 @@ export function initializeDashboard() {
   const setupPlatform = byId('setup-platform');
   const setupSubmit = byId('setup-submit');
   const setupStatus = byId('setup-status');
+  const accountName = byId('account-name');
+  const accountPicker = byId('account-picker');
+  const addAccount = byId('add-account');
+  const cancelAccount = byId('cancel-account');
+  const pageUrl = new URL(location.href);
+  const accountId = pageUrl.searchParams.get('account') || 'default';
+  const accountQuery = accountId === 'default' ? '' : `account=${encodeURIComponent(accountId)}`;
+  const scopedUrl = url => accountQuery ? `${url}${url.includes('?') ? '&' : '?'}${accountQuery}` : url;
+  let currentSetup;
+  let adding = false;
+  let lookedUpName = false;
   let setupPoll;
+
+  function switchAccount(id) {
+    if (id === 'default') pageUrl.searchParams.delete('account');
+    else pageUrl.searchParams.set('account', id);
+    location.href = pageUrl.href;
+  }
+
+  function renderAccounts(status) {
+    const accounts = status.accounts ?? [];
+    accountName.hidden = accounts.length !== 1;
+    accountPicker.hidden = accounts.length < 2;
+    addAccount.hidden = accounts.length === 0;
+    accountName.textContent = accounts[0]?.name ?? '';
+    accountPicker.replaceChildren(...accounts.map(account => {
+      const option = document.createElement('option');
+      option.value = account.id;
+      option.textContent = `${account.name} · ${serverLabels[account.platform] ?? account.platform}`;
+      return option;
+    }));
+    accountPicker.value = status.accountId;
+
+    if (status.nameLookupNeeded && status.keyConfigured && !lookedUpName) {
+      lookedUpName = true;
+      void fetch(scopedUrl('/api/account-name')).then(async response => {
+        if (response.ok) renderAccounts(await response.json());
+      }).catch(() => {});
+    }
+  }
+
+  accountPicker.addEventListener('change', () => switchAccount(accountPicker.value));
+  addAccount.addEventListener('click', () => {
+    adding = true;
+    byId('setup-riot-id').value = '';
+    showSetup(currentSetup);
+    byId('setup-riot-id').focus();
+  });
+  cancelAccount.addEventListener('click', () => {
+    adding = false;
+    showSetup(currentSetup);
+  });
 
   function showSetup(status) {
     clearTimeout(setupPoll);
-    setupPanel.hidden = status.ready;
-    results.hidden = !status.ready;
-    updateButton.hidden = !status.ready;
-    if (status.ready) return;
+    currentSetup = status;
+    renderAccounts(status);
+    setupPanel.hidden = status.ready && !adding;
+    results.hidden = !status.ready || adding;
+    updateButton.hidden = !status.ready || adding;
+    cancelAccount.hidden = !adding;
+    byId('setup-heading').textContent = adding ? 'Add a Riot account' : 'Import your Senna matches';
+    if (setupPanel.hidden) return;
 
     if (!setupPlatform.childElementCount) {
       for (const platform of status.platforms) {
         const option = document.createElement('option');
-        option.value = option.textContent = platform;
+        option.value = platform;
+        option.textContent = serverLabels[platform] ?? platform;
         setupPlatform.appendChild(option);
       }
       setupPlatform.value = status.platform;
     }
-    const running = status.phase === 'starting' || status.phase === 'importing';
-    setupFields.hidden = status.configured;
+    const running = !adding && (status.phase === 'starting' || status.phase === 'importing');
+    const configured = !adding && status.configured;
+    setupFields.hidden = configured;
     setupSubmit.disabled = running || !status.keyConfigured;
-    setupSubmit.textContent = running ? 'Importing...' : status.configured ? 'Continue import' : 'Import matches';
-    setupStatus.textContent = status.error || (!status.keyConfigured
+    setupSubmit.textContent = running ? 'Importing...' : configured ? 'Continue import' : 'Import matches';
+    setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
-      : status.phase === 'starting' ? 'Checking your Riot account...'
-        : status.phase === 'importing' ? `${status.checked} games checked · ${status.saved} Senna matches saved this run`
-          : 'Imports ranked Solo/Duo games played as Senna support this season.');
+      : running && status.phase === 'starting' ? 'Checking your Riot account...'
+        : running ? `${status.checked} games checked · ${status.saved} Senna matches saved this run`
+          : '');
+    setupStatus.hidden = !setupStatus.textContent;
+    setupStatus.classList.toggle('setup-error', Boolean(!adding && status.error));
     if (running) setupPoll = setTimeout(pollSetup, 1500);
   }
 
   async function pollSetup() {
     try {
-      const response = await fetch('/api/setup');
+      const response = await fetch(scopedUrl('/api/setup'));
       if (!response.ok) throw new Error();
       const status = await response.json();
       if (status.ready) {
@@ -60,6 +139,7 @@ export function initializeDashboard() {
       } else showSetup(status);
     } catch {
       setupStatus.textContent = 'Waiting for the local server...';
+      setupStatus.hidden = false;
       setupPoll = setTimeout(pollSetup, 3000);
     }
   }
@@ -67,19 +147,27 @@ export function initializeDashboard() {
   setupForm.addEventListener('submit', async event => {
     event.preventDefault();
     setupSubmit.disabled = true;
+    cancelAccount.disabled = true;
+    setupStatus.textContent = 'Checking your Riot account...';
+    setupStatus.hidden = false;
+    setupStatus.classList.toggle('setup-error', false);
     try {
       const response = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'setup' },
-        body: JSON.stringify({ riotId: byId('setup-riot-id').value, platform: setupPlatform.value }),
+        body: JSON.stringify({ riotId: byId('setup-riot-id').value, platform: setupPlatform.value, account: accountId, add: adding }),
       });
       const status = await response.json();
       if (!response.ok) throw new Error(status.error);
-      if (status.ready) await load();
+      if (status.accountId !== accountId) switchAccount(status.accountId);
+      else if (status.ready) await load();
       else showSetup(status);
     } catch (error) {
       setupStatus.textContent = error.message || 'Could not start the import.';
+      setupStatus.classList.toggle('setup-error', true);
       setupSubmit.disabled = false;
+    } finally {
+      cancelAccount.disabled = false;
     }
   });
 
@@ -154,7 +242,7 @@ export function initializeDashboard() {
     setLoading(true);
     setNotice('Reading saved matches...', 'loading');
     try {
-      const response = await fetch('/api/matches?all=1');
+      const response = await fetch(scopedUrl('/api/matches?all=1'));
       let payload;
       try { payload = await response.json(); }
       catch { throw new Error(`Server returned an unexpected response (HTTP ${response.status}).`); }
@@ -167,8 +255,8 @@ export function initializeDashboard() {
           return false;
         }
       }
-      if (!state.complete) void loadSoloRank();
-      results.hidden = false;
+      if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'));
+      results.hidden = adding;
 
       const scores = new Map();
       const comparisons = new Map();
@@ -204,7 +292,7 @@ export function initializeDashboard() {
     setNotice('Checking the latest 100 Ranked Solo/Duo games...', 'loading');
     let update;
     try {
-      const response = await fetch('/api/matches/refresh', {
+      const response = await fetch(scopedUrl('/api/matches/refresh'), {
         method: 'POST',
         headers: { 'X-Match-Atlas': 'refresh' },
       });
@@ -219,7 +307,7 @@ export function initializeDashboard() {
       setLoading(false);
     }
 
-    void loadSoloRank();
+    void loadSoloRank(scopedUrl('/api/rank'));
     if (await load()) {
       const added = update.saved === 1 ? '1 new Senna match' : `${update.saved} new Senna matches`;
       const unavailable = update.unavailable ? ` ${update.unavailable} matches unavailable.` : '';

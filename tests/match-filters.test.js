@@ -35,6 +35,7 @@ class Element {
   get selectedOptions() { return this.children.filter(option => option.value === this.value); }
   setAttribute(name, value) { this.attributes.set(name, value); }
   removeAttribute(name) { this.attributes.delete(name); }
+  focus() {}
   append(...children) { this.children.push(...children); }
   appendChild(child) { this.append(child); }
   replaceChildren(...children) { this.children = children; }
@@ -130,9 +131,19 @@ function Option(label, value) {
 }
 
 let dashboardMatches = matches;
+const accountSetup = {
+  ready: true, configured: true, keyConfigured: true, accountId: 'default',
+  platform: 'EUW1', platforms: ['EUW1', 'NA1', 'LA1', 'LA2'],
+  accounts: [
+    { id: 'default', name: 'First#EUW', platform: 'EUW1' },
+    { id: 'second', name: 'Second#NA1', platform: 'NA1' },
+  ],
+};
 async function fetchFixture(url) {
   requests.push(url);
-  if (url === '/api/matches?all=1') return { ok: true, json: async () => ({ matches: dashboardMatches }) };
+  if (url === '/api/matches?all=1') return {
+    ok: true, json: async () => ({ matches: dashboardMatches, setup: accountSetup }),
+  };
   if (url === '/api/matches/refresh') return { ok: true, json: async () => ({ saved: 0 }) };
   if (url === '/api/rank') return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
   if (url.endsWith('/realms/euw.json')) return { ok: true, json: async () => ({ n: { champion: '16.23.1', item: '16.23.1' } }) };
@@ -291,6 +302,20 @@ async function run() {
   rank.value = 'diamond+';
   rank.fire('change');
   expectHistory('a');
+  const accountPicker = element('account-picker');
+  assert.equal(accountPicker.hidden, false);
+  assert.deepEqual(accountPicker.children.map(option => option.value), ['default', 'second']);
+  element('add-account').fire('click');
+  assert.equal(element('account-setup').hidden, false);
+  assert.equal(element('setup-account-fields').hidden, false);
+  assert.deepEqual(element('setup-platform').children.slice(-2).map(option => [option.value, option.textContent]), [
+    ['LA1', 'Latin America North (LAN)'], ['LA2', 'Latin America South (LAS)'],
+  ]);
+  element('cancel-account').fire('click');
+  assert.equal(element('account-setup').hidden, true);
+  accountPicker.value = 'second';
+  accountPicker.fire('change');
+  assert.equal(location.searchParams.get('account'), 'second');
   console.log('Match filter regression checks passed.');
 }
 

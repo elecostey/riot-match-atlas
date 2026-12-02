@@ -10,10 +10,11 @@ WHISPERING_CIRCLET = 2526
 DIADEM_OF_SONGS = 2530
 
 
-def player_timeline_events(timeline):
+def player_timeline_events(timeline, *, aliases=None):
+    aliases = config.PLAYER_PUUID_ALIASES if aliases is None else aliases
     info = timeline.get("info") or {}
     participant = next(
-        (p for p in info.get("participants", []) if p.get("puuid") in config.PLAYER_PUUID_ALIASES), None
+        (p for p in info.get("participants", []) if p.get("puuid") in aliases), None
     )
     if participant is None or not info.get("frames"):
         raise riot_client.ApiError(502, "Riot returned a timeline without the player's match events.")
@@ -102,11 +103,12 @@ def completion_times_from_events(events, items):
     return result
 
 
-def roaming_takedowns(timeline, player_id=None):
+def roaming_takedowns(timeline, player_id=None, *, aliases=None):
+    aliases = config.PLAYER_PUUID_ALIASES if aliases is None else aliases
     info = timeline.get("info") or {}
     if player_id is None:
         player_id = next((p.get("participantId") for p in info.get("participants") or []
-                          if p.get("puuid") in config.PLAYER_PUUID_ALIASES), None)
+                          if p.get("puuid") in aliases), None)
     frames = info.get("frames") or []
     if player_id is None or not frames:
         return None

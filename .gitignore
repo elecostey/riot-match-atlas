@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 matches.sqlite3*
 match-atlas-account.json*
+/data/pg-local/

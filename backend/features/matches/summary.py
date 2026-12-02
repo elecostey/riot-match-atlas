@@ -123,10 +123,12 @@ def matchup_summary(participants, player, teams):
     }
 
 
-def summarize_match(match: dict, puuid: str) -> dict | None:
+def summarize_match(match: dict, puuid: str, *, aliases=None) -> dict | None:
     info = match.get("info") or {}
     participants = info.get("participants") or []
-    player_ids = config.PLAYER_PUUID_ALIASES if puuid == config.PLAYER_PUUID else (puuid,)
+    player_ids = aliases if aliases is not None else (
+        config.PLAYER_PUUID_ALIASES if puuid == config.PLAYER_PUUID else (puuid,)
+    )
     player = next((p for p in participants if p.get("puuid") in player_ids), None)
     if player is None:
         return None

@@ -139,7 +139,7 @@ class TestHTTP(unittest.TestCase):
             request = Request(url, headers={"X-Match-Atlas": "refresh"}, method="POST")
             with urlopen(request, timeout=5) as response:
                 self.assertEqual(json.load(response), counts)
-            refresh.assert_called_once_with("EUW1", backfill=False)
+            refresh.assert_called_once_with("EUW1", backfill=False, account=config.default_account())
 
     def test_browser_reads_without_key_or_network(self):
         with patch.object(config, "API_KEY", ""), patch.object(riot_client, "riot_get") as upstream:
