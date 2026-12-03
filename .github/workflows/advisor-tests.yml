@@ -36,3 +36,4 @@ jobs:
       - run: node tests/support-impact.test.js
       - run: node --unhandled-rejections=strict tests/match-filters.test.js
       - run: node tests/advisor.test.js
+      - run: node tests/router.test.js

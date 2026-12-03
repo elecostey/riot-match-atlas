@@ -19,7 +19,7 @@ from backend.routes import auth_routes, match_routes
 FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
-    "/account": ("features/account/account.html", "text/html; charset=utf-8"),
+    "/account": ("index.html", "text/html; charset=utf-8"),
     "/features/account/account.js": ("features/account/account.js", "text/javascript; charset=utf-8"),
     "/features/account/account.css": ("features/account/account.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
@@ -30,7 +30,7 @@ STATIC_FILES = {
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
     "/features/auth/sign-in.js": ("features/auth/sign-in.js", "text/javascript; charset=utf-8"),
-    "/draft": ("draft.html", "text/html; charset=utf-8"),
+    "/draft": ("index.html", "text/html; charset=utf-8"),
     "/draft.js": ("draft.js", "text/javascript; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/features/support-impact/scoring.js": ("features/support-impact/scoring.js", "text/javascript; charset=utf-8"),
@@ -43,9 +43,12 @@ STATIC_FILES = {
     "/features/match-history/match-history.js": ("features/match-history/match-history.js", "text/javascript; charset=utf-8"),
     "/features/match-history/match-history.css": ("features/match-history/match-history.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/router.js": ("router.js", "text/javascript; charset=utf-8"),
     "/shared/league-ui.js": ("shared/league-ui.js", "text/javascript; charset=utf-8"),
     "/shared/league-items.js": ("shared/league-items.js", "text/javascript; charset=utf-8"),
     "/shared/league-ui.css": ("shared/league-ui.css", "text/css; charset=utf-8"),
+    "/shared/site-header.js": ("shared/site-header.js", "text/javascript; charset=utf-8"),
+    "/shared/site-header.css": ("shared/site-header.css", "text/css; charset=utf-8"),
     "/features/dashboard/dashboard.js": ("features/dashboard/dashboard.js", "text/javascript; charset=utf-8"),
     "/features/dashboard/dashboard.css": ("features/dashboard/dashboard.css", "text/css; charset=utf-8"),
     "/features/dashboard/overview.js": ("features/dashboard/overview.js", "text/javascript; charset=utf-8"),
@@ -164,6 +167,11 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 raise ApiError(404, "Page not found.")
             file_name, content_type = STATIC_FILES[url.path]
             body = (FRONTEND / file_name).read_bytes()
+            if url.path in ("/", "/draft", "/account"):
+                pages = (FRONTEND / "draft.html").read_bytes()
+                if config.AUTH_ENABLED:
+                    pages += (FRONTEND / "features/account/account.html").read_bytes()
+                body = body.replace(b"<!-- routed-pages -->", pages, 1)
             if url.path == "/sign-in" and config.AUTH_ENABLED and config.SIGN_UP_ENABLED:
                 body = body.replace(b'data-email-options="off"', b'data-email-options="on"', 1)
             self.send_response(200)

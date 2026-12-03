@@ -105,12 +105,15 @@ class TestHTTP(unittest.TestCase):
 
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),
-                                    ("/draft", b'<script type="module" src="/draft.js"></script>'),
+                                    ("/draft", b'<script type="module" src="/app.js"></script>'),
                                     ("/draft.js", b"initializeAdvisorPanel("),
-                                    ("/app.js", b"initializeDashboard()"),
+                                    ("/app.js", b"createRouter("),
+                                    ("/router.js", b"function createRouter"),
                                     ("/shared/league-ui.js", b"function makeRuneRow"),
                                     ("/shared/league-items.js", b"function isCompletedItem"),
                                     ("/shared/league-ui.css", b".rune-icon"),
+                                    ("/shared/site-header.js", b"function createSiteHeader"),
+                                    ("/shared/site-header.css", b".site-header-account"),
                                     ("/features/dashboard/dashboard.js", b"/api/matches"),
                                     ("/features/dashboard/dashboard.css", b".rank-card"),
                                     ("/features/dashboard/overview.js", b"/api/rank"),
@@ -142,15 +145,18 @@ class TestHTTP(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertNotIn(b"API_KEY", body)
 
-    def test_dashboard_and_draft_have_separate_pages(self):
-        dashboard = self.request("/?view=dashboard")[1]
-        draft = self.request("/draft?draftEnemies=Ashe")[1]
-        self.assertIn(b'id="match-list"', dashboard)
-        self.assertIn(b'href="/draft"', dashboard)
-        self.assertNotIn(b'id="draft-advisor"', dashboard)
-        self.assertIn(b'id="draft-advisor"', draft)
-        self.assertIn(b'href="/">Dashboard', draft)
-        self.assertNotIn(b'id="match-list"', draft)
+    def test_signed_in_routes_share_the_page_shell(self):
+        with patch.object(config, "AUTH_ENABLED", True), patch.object(
+            sessions, "session_user", return_value="owner"
+        ):
+            for path in ("/", "/draft?draftEnemies=Ashe", "/account"):
+                with self.subTest(path=path):
+                    status, body, _ = self.request(path)
+                    self.assertEqual(status, 200)
+                    self.assertEqual(body.count(b'id="site-header"'), 1)
+                    self.assertIn(b'id="match-list"', body)
+                    self.assertIn(b'id="draft-advisor"', body)
+                    self.assertIn(b'id="account-password"', body)
 
     def test_legacy_draft_links_preserve_the_query_string(self):
         query = "draftAllies=Shen%2C%2C%2CCorki&draftEnemies=%2CJarvanIV&view=test"

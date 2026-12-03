@@ -33,7 +33,8 @@ export function saveDraftPicks(url, ids) {
   return url;
 }
 
-export function initializeAdvisorPanel({ int, makeRuneRow }) {
+export function initializeAdvisorPanel({ int, makeRuneRow, onPicksChanged }) {
+  const initialPicks = new URLSearchParams(location.search);
   const byId = id => document.getElementById(id);
 
   const draftDragon = 'https://ddragon.leagueoflegends.com';
@@ -461,7 +462,7 @@ export function initializeAdvisorPanel({ int, makeRuneRow }) {
     let clearingDraft = false;
     let showFallback = false;
     let previousDraftRunes;
-    const saved = readDraftPicks(new URLSearchParams(location.search), champions);
+    const saved = readDraftPicks(initialPicks, champions);
     const byName = new Map(roster.map(champion => [champion.name, champion]));
     for (const side of ['allies', 'enemies']) {
       const team = byId('draft-' + side);
@@ -520,8 +521,7 @@ export function initializeAdvisorPanel({ int, makeRuneRow }) {
             if (clearingDraft) return;
             showFallback = false;
             const ids = picks.map(pick => byName.get(pick.selected)?.id ?? '');
-            const url = saveDraftPicks(new URL(location.href), ids);
-            history.replaceState(history.state, '', url);
+            onPicksChanged(ids);
             render();
           },
         });
@@ -737,7 +737,7 @@ export function initializeAdvisorPanel({ int, makeRuneRow }) {
       clearingDraft = false;
       showFallback = false;
       previousDraftRunes = undefined;
-      history.replaceState(history.state, '', saveDraftPicks(new URL(location.href), []));
+      onPicksChanged([]);
       recall.reset();
       render();
     });

@@ -31,7 +31,7 @@ function visibleRankLabel({ tier, division }) {
   return number ? `${name} ${number}` : name;
 }
 
-async function loadSoloRank(url = '/api/rank') {
+async function loadSoloRank(url = '/api/rank', isCurrent = () => true) {
   const rank = byId('stat-rank');
   const lp = byId('stat-rank-lp');
   const emblem = byId('stat-rank-emblem');
@@ -39,12 +39,14 @@ async function loadSoloRank(url = '/api/rank') {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Rank request failed');
     const data = await response.json();
+    if (!isCurrent()) return;
     rank.textContent = data.ranked ? visibleRankLabel(data) : 'Unranked';
     lp.textContent = data.ranked ? `${int(data.lp)} LP` : '\u2014';
     const emblemTier = data.ranked ? data.tier.toLowerCase() : '';
     emblem.hidden = !/^(iron|bronze|silver|gold|platinum|emerald|diamond|master|grandmaster|challenger)$/.test(emblemTier);
     if (!emblem.hidden) emblem.src = `/rank-emblems/${emblemTier}.png`;
   } catch {
+    if (!isCurrent()) return;
     rank.textContent = '\u2014';
     lp.textContent = 'Rank unavailable';
     emblem.hidden = true;

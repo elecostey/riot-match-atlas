@@ -1,28 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Account settings · Senna Lab</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/features/account/account.css">
-  <script type="module" src="/features/account/account.js"></script>
-</head>
-<body>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Senna Lab home">
-        <span class="brand-symbol" aria-hidden="true">&#9672;</span>
-        <span>SENNA<span class="brand-accent">LAB</span></span>
-      </a>
-      <nav class="page-nav" aria-label="Main navigation">
-        <a href="/">Dashboard</a>
-        <a href="/draft">Draft Advisor</a>
-        <a href="/account" aria-current="page">Account settings</a>
-      </nav>
-    </header>
-    <main class="account-settings">
+    <main hidden data-page="/account" class="account-settings">
       <h1>Account settings</h1>
       <p id="account-status" role="status">Loading account settings…</p>
       <section id="account-info" class="panel account-section" hidden>
@@ -47,6 +23,3 @@
         <p id="account-profile-status" role="status"></p>
       </section>
     </main>
-  </div>
-</body>
-</html>

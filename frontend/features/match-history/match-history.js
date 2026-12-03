@@ -324,6 +324,17 @@ export function createMatchHistory({
     get showVictories() { return victoryFilter.checked; },
     get showDefeats() { return defeatFilter.checked; },
     resetPage() { historyPage = 0; },
+    resetAccountFilters() {
+      lobbyRankFilter.value = '';
+      victoryFilter.checked = true;
+      defeatFilter.checked = true;
+      for (const filter of championFilters) {
+        if (filter.input.value) filter.clear();
+      }
+      historyPage = 0;
+      historySort = null;
+      applyHistorySort();
+    },
     refresh,
     renderRows,
     renderActiveFilters,

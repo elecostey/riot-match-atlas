@@ -1,37 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0a0e17" />
-  <meta name="description" content="Plan Senna support items, runes, and recall purchases for your draft." />
-  <title>Draft Advisor | Senna Lab</title>
-  <link rel="icon" href="/favicon.svg?v=1" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css" />
-  <link rel="stylesheet" href="/shared/league-ui.css" />
-  <link rel="stylesheet" href="/features/draft-advisor/draft-advisor.css" />
-  <link rel="stylesheet" href="/features/recall-advisor/recall-advisor.css" />
-  <script type="module" src="/draft.js"></script>
-</head>
-<body>
-  <div class="page-glows" aria-hidden="true">
-    <div class="page-glow page-glow-one"></div>
-    <div class="page-glow page-glow-two"></div>
-  </div>
-  <div class="shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Senna Lab home">
-        <span class="brand-symbol" aria-hidden="true">◈</span>
-        <span>SENNA<span class="brand-accent">LAB</span></span>
-      </a>
-      <nav class="page-nav" aria-label="Main navigation">
-        <a href="/">Dashboard</a>
-        <a href="/draft" aria-current="page">Draft Advisor</a>
-      </nav>
-      <span class="api-tag"><span class="status-dot"></span> RIOT MATCH-V5 API</span>
-    </header>
-
-    <main class="draft-page">
+    <main hidden data-page="/draft" class="draft-page">
       <details class="panel draft-advisor" id="draft-advisor" open>
         <summary>Draft Advisor <span>Preview</span></summary>
         <p id="draft-status" role="status"></p>
@@ -67,8 +34,3 @@
         </div>
       </details>
     </main>
-
-    <footer class="footer"><span>Built with Riot's official public match API</span><span>Not endorsed by Riot Games. League of Legends is a trademark of Riot Games.</span></footer>
-  </div>
-</body>
-</html>

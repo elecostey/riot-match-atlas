@@ -8,29 +8,10 @@ import { buildTypes, buildType } from '../performance/performance.js';
 import { itemCatalogsForMatches, itemPatch } from '../../shared/league-items.js';
 import { createPerformanceView } from '../performance/performance-view.js';
 import { calculateSupportComparison } from '../support-impact/scoring.js';
+import { createSiteHeader, serverLabels } from '../../shared/site-header.js';
 import { supportAverage, visibleRankLabel, renderOverviewStats, loadSoloRank } from './overview.js';
 
-const serverLabels = {
-  EUW1: 'Europe West (EUW)',
-  EUN1: 'Europe Nordic & East (EUNE)',
-  NA1: 'North America (NA)',
-  LA1: 'Latin America North (LAN)',
-  LA2: 'Latin America South (LAS)',
-  BR1: 'Brazil (BR)',
-  OC1: 'Oceania (OCE)',
-  KR: 'Korea (KR)',
-  JP1: 'Japan (JP)',
-  TR1: 'Türkiye (TR)',
-  RU: 'Russia (RU)',
-  ME1: 'Middle East (ME)',
-  PH2: 'Philippines (PH)',
-  SG2: 'Southeast Asia (SEA)',
-  TH2: 'Thailand (TH)',
-  TW2: 'Taiwan (TW)',
-  VN2: 'Vietnam (VN)',
-};
-
-export function initializeDashboard() {
+export function initializeDashboard(sharedHeader) {
   const byId = id => document.getElementById(id);
   const results = byId('results');
   const notice = byId('notice');
@@ -42,12 +23,8 @@ export function initializeDashboard() {
   const setupPlatform = byId('setup-platform');
   const setupSubmit = byId('setup-submit');
   const setupStatus = byId('setup-status');
-  const accountName = byId('account-name');
-  const accountPicker = byId('account-picker');
-  const addAccount = byId('add-account');
-  const signOut = byId('sign-out');
   const cancelAccount = byId('cancel-account');
-  const pageUrl = new URL(location.href);
+  let pageUrl = new URL(location.href);
   const featuredName = {
     '/featured/divine': 'Divine#real7',
     '/featured/preview': 'DodgeIfNoSenna#5955',
@@ -55,14 +32,7 @@ export function initializeDashboard() {
   const featured = Boolean(featuredName);
   if (featured) {
     updateButton.hidden = true;
-    accountName.textContent = `${featuredName} · EU West`;
-    accountName.hidden = false;
     byId('results-heading').textContent = `${featuredName} · Senna support`;
-    const navigation = document.querySelector('.topbar .page-nav');
-    const signInLink = document.createElement('a');
-    signInLink.href = '/sign-in';
-    signInLink.textContent = 'Sign in';
-    navigation.replaceChildren(signInLink);
   }
   let accountId = pageUrl.searchParams.get('account') || 'default';
   const scopedUrl = url => accountId === 'default'
@@ -73,58 +43,61 @@ export function initializeDashboard() {
   let lookedUpName = false;
   let setupPoll;
   let updatePoll;
+  let accountRevision = 0;
+  const isVisible = () => featured || location.pathname === '/';
 
-  function switchAccount(id) {
+  function switchAccount(id, historyMethod = 'pushState', force = false) {
+    if (id === accountId && !force) return;
     if (id === 'default') pageUrl.searchParams.delete('account');
     else pageUrl.searchParams.set('account', id);
-    location.href = pageUrl.href;
+    if (historyMethod && isVisible()) history[historyMethod](history.state, '', pageUrl);
+    accountId = id;
+    accountRevision++;
+    if (isVisible()) header.selectAccount(id);
+    clearTimeout(setupPoll);
+    clearTimeout(updatePoll);
+    currentSetup = undefined;
+    adding = false;
+    lookedUpName = false;
+    header.setAddDisabled(true);
+    setupPanel.hidden = true;
+    results.hidden = true;
+    updateButton.hidden = true;
+    updateButton.textContent = 'Update';
+    byId('stat-rank').textContent = '—';
+    byId('stat-rank-lp').textContent = 'Loading rank…';
+    byId('stat-rank-emblem').hidden = true;
+    Object.assign(state, {
+      matches: [], supportScores: new Map(), supportComparisons: new Map(),
+      loading: false, updating: false, complete: false,
+    });
+    Object.assign(filters, createMatchFilterState());
+    matchHistory.resetAccountFilters();
+    void load();
   }
 
   function renderAccounts(status) {
-    const accounts = status.accounts ?? [];
-    accountName.hidden = accounts.length !== 1;
-    accountPicker.hidden = accounts.length < 2;
-    addAccount.hidden = accounts.length === 0;
-    signOut.hidden = !status.authenticated;
-    byId('account-settings-link').hidden = !status.authenticated;
-    accountName.textContent = accounts[0]?.name ?? '';
-    accountPicker.replaceChildren(...accounts.map(account => {
-      const option = document.createElement('option');
-      option.value = account.id;
-      option.textContent = `${account.name} · ${serverLabels[account.platform] ?? account.platform}`;
-      return option;
-    }));
-    accountPicker.value = status.accountId;
+    if (isVisible()) header.renderAccounts(status);
 
     if (status.nameLookupNeeded && status.keyConfigured && !lookedUpName) {
       lookedUpName = true;
+      const revision = accountRevision;
       void fetch(scopedUrl('/api/account-name')).then(async response => {
-        if (response.ok) renderAccounts(await response.json());
+        if (!response.ok) return;
+        const status = await response.json();
+        if (revision === accountRevision) renderAccounts(status);
       }).catch(() => {});
     }
   }
 
-  accountPicker.addEventListener('change', () => switchAccount(accountPicker.value));
-  signOut.addEventListener('click', async () => {
-    signOut.disabled = true;
-    try {
-      const response = await fetch('/api/sign-out', {
-        method: 'POST', headers: { 'X-Match-Atlas': 'auth' },
-      });
-      if (!response.ok) throw new Error('Could not sign out. Try again.');
-      location.replace('/sign-in');
-    } catch (error) {
-      setNotice(error.message, 'error');
-    } finally {
-      signOut.disabled = false;
-    }
-  });
-  addAccount.addEventListener('click', () => {
+  const header = sharedHeader ?? createSiteHeader({ featuredName });
+  function addAccount() {
+    if (!currentSetup) return;
     adding = true;
     byId('setup-riot-id').value = '';
     showSetup(currentSetup);
     byId('setup-riot-id').focus();
-  });
+  }
   cancelAccount.addEventListener('click', () => {
     adding = false;
     showSetup(currentSetup);
@@ -135,7 +108,7 @@ export function initializeDashboard() {
     currentSetup = status;
     renderAccounts(status);
     setupPanel.hidden = status.ready && !adding;
-    results.hidden = !status.ready || adding;
+    results.hidden = !status.ready || adding || (state.loading && !state.complete);
     updateButton.hidden = !status.ready || adding;
     cancelAccount.hidden = !adding;
     byId('setup-heading').textContent = adding ? 'Add a Riot account' : 'Import your Senna matches';
@@ -160,7 +133,7 @@ export function initializeDashboard() {
     }
     setupSubmit.disabled = running || !status.keyConfigured;
     setupSubmit.textContent = status.checkingLatest && running ? 'Checking latest games…'
-      : running ? 'Importing...' : configured ? 'Continue import' : 'Import matches';
+      : running ? 'Importing...' : configured ? 'Continue import' : 'Add profile';
     setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
       : running && status.checkingLatest && !status.checked ? 'Checking for new matches…'
@@ -173,14 +146,17 @@ export function initializeDashboard() {
   }
 
   async function pollSetup() {
+    const revision = accountRevision;
     try {
       const response = await fetch(scopedUrl('/api/setup'));
       if (!response.ok) throw new Error();
       const status = await response.json();
+      if (revision !== accountRevision) return;
       if (status.ready) {
         if (!await load()) throw new Error();
       } else showSetup(status);
     } catch {
+      if (revision !== accountRevision) return;
       setupStatus.textContent = 'Waiting for the local server...';
       setupStatus.hidden = false;
       setupPoll = setTimeout(pollSetup, 3000);
@@ -189,6 +165,7 @@ export function initializeDashboard() {
 
   setupForm.addEventListener('submit', async event => {
     event.preventDefault();
+    const revision = accountRevision;
     const fieldsWereDisabled = setupFields.disabled;
     setupFields.disabled = true;
     setupSubmit.disabled = true;
@@ -206,12 +183,14 @@ export function initializeDashboard() {
         }),
       });
       const status = await response.json();
+      if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
       if (status.accountId !== accountId) {
+        accountRevision++;
         accountId = status.accountId;
         if (accountId === 'default') pageUrl.searchParams.delete('account');
         else pageUrl.searchParams.set('account', accountId);
-        history.replaceState(history.state, '', pageUrl);
+        if (isVisible()) history.replaceState(history.state, '', pageUrl);
         clearTimeout(updatePoll);
         state.updating = false;
         state.complete = false;
@@ -222,6 +201,7 @@ export function initializeDashboard() {
       if (status.ready) await load();
       else showSetup(status);
     } catch (error) {
+      if (revision !== accountRevision) return;
       setupStatus.textContent = error.message || 'Could not start the import.';
       setupStatus.classList.toggle('setup-error', true);
       setupFields.disabled = fieldsWereDisabled;
@@ -274,9 +254,11 @@ export function initializeDashboard() {
   }
 
   async function pollUpdate() {
+    const revision = accountRevision;
     try {
       const response = await fetch(scopedUrl('/api/setup'));
       const status = await response.json();
+      if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
       if (status.phase === 'complete' || status.phase === 'error') {
         showUpdate(status);
@@ -287,6 +269,7 @@ export function initializeDashboard() {
         showUpdate({ phase: 'error', error: 'Update interrupted. Run it again to continue from saved matches.' });
       }
     } catch {
+      if (revision !== accountRevision) return;
       setNotice('Waiting for the server to report update progress…', 'loading');
       updatePoll = setTimeout(pollUpdate, 4000);
     }
@@ -342,17 +325,24 @@ export function initializeDashboard() {
 
   async function load() {
     if (state.loading) return;
+    const revision = accountRevision;
     setLoading(true);
     setNotice('Reading saved matches...', 'loading');
     try {
       const response = await fetch(featured ? `/api${pageUrl.pathname}` : scopedUrl('/api/matches?all=1'));
+      if (revision !== accountRevision) return false;
       if (response.status === 401) {
         location.replace('/sign-in');
+        return false;
+      }
+      if (response.status === 404 && !featured && accountId !== 'default') {
+        switchAccount('default', 'replaceState');
         return false;
       }
       let payload;
       try { payload = await response.json(); }
       catch { throw new Error(`Server returned an unexpected response (HTTP ${response.status}).`); }
+      if (revision !== accountRevision) return false;
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.hasMore) throw new Error('Restart the local server to load all saved matches.');
       if (!featured && payload.seasonYear) {
@@ -360,13 +350,13 @@ export function initializeDashboard() {
       }
       if (payload.setup) {
         if (payload.setup.authenticated && payload.setup.accountId !== accountId) {
-          switchAccount(payload.setup.accountId);
+          switchAccount(payload.setup.accountId, 'replaceState');
           return false;
         }
         if (pageUrl.searchParams.has('follow')) {
           adding = payload.setup.accounts.length > 0;
           pageUrl.searchParams.delete('follow');
-          history.replaceState(history.state, '', pageUrl);
+          if (isVisible()) history.replaceState(history.state, '', pageUrl);
         }
         showSetup(payload.setup);
         if (!payload.setup.ready) {
@@ -375,13 +365,13 @@ export function initializeDashboard() {
         }
       }
       if (featured) byId('stat-rank').closest('.rank-card').hidden = true;
-      else if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'));
-      results.hidden = adding;
+      else if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'), () => revision === accountRevision);
 
       const scores = new Map();
       const comparisons = new Map();
       const completedMatches = payload.matches.filter(match => !match.remake);
       const itemCatalogs = await itemCatalogsForMatches(completedMatches);
+      if (revision !== accountRevision) return false;
       for (const match of completedMatches) {
         match.buildType = buildType(match.itemNames, match.perks, match.items, itemCatalogs.get(itemPatch(match)));
         const comparison = calculateSupportComparison(match);
@@ -393,14 +383,20 @@ export function initializeDashboard() {
       state.supportScores = scores;
       state.supportComparisons = comparisons;
       state.complete = true;
+      results.hidden = adding;
       setNotice(`Loaded ${int(state.matches.length)} matches.`, 'success');
       if (payload.setup?.update) showUpdate(payload.setup);
     } catch (error) {
+      if (revision !== accountRevision) return false;
+      if (!featured && !adding && (!currentSetup || currentSetup.ready)) results.hidden = false;
       setNotice(`${error.message} ${state.matches.length ? 'Previously loaded games are still shown.' : ''}`, 'error');
       return false;
     } finally {
-      setLoading(false);
-      stats();
+      if (revision === accountRevision) {
+        header.setAddDisabled(false);
+        setLoading(false);
+        stats();
+      }
     }
     return true;
   }
@@ -409,6 +405,7 @@ export function initializeDashboard() {
   updateButton.addEventListener('click', async () => {
     if (state.loading || state.updating) return;
     state.updating = true;
+    const revision = accountRevision;
     setLoading(false);
     try {
       const response = await fetch(scopedUrl('/api/matches/refresh'), {
@@ -416,12 +413,31 @@ export function initializeDashboard() {
         headers: { 'X-Match-Atlas': 'refresh' },
       });
       const status = await response.json();
+      if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
       showUpdate(status);
       if (!state.updating) await load();
     } catch (error) {
+      if (revision !== accountRevision) return;
       showUpdate({ phase: 'error', error: error.message });
     }
   });
   void load();
+  return {
+    switchAccount,
+    addAccount,
+    activate(reload = false) {
+      pageUrl = new URL(location.href);
+      const requested = pageUrl.searchParams.get('account') || 'default';
+      if (requested !== accountId || reload) {
+        switchAccount(requested, null, reload);
+      } else if (currentSetup) {
+        if (pageUrl.searchParams.has('follow')) {
+          pageUrl.searchParams.delete('follow');
+          history.replaceState(history.state, '', pageUrl);
+          addAccount();
+        } else renderAccounts(currentSetup);
+      }
+    },
+  };
 }

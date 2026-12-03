@@ -1,0 +1,11 @@
+.site-header-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap;margin-inline-start:auto}
+@media(max-width:1020px){
+  .topbar:has(>.site-header-account){height:auto;flex-wrap:wrap;gap:8px 16px;padding-block:12px}
+  .site-header-account{flex-basis:100%;min-height:40px}
+}
+.site-header-account [hidden]{display:none}
+#account-name,#account-picker{max-width:220px;color:inherit;font:inherit;font-size:13px}
+#account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#account-picker{min-width:0;min-height:40px;padding:0 7px;background:#131a27;border:1px solid #39465a;border-radius:6px}
+.site-header-account .secondary-btn{padding:7px 10px}
+.site-header-error{color:var(--red);font-size:12px}

@@ -109,9 +109,3 @@ h1 span{color:var(--gold)}
 #setup-status.setup-error{color:#ff8798}
 .hero:has(~ .account-setup:not([hidden])) .hero-actions .notice.success{display:none}
 @media(max-width:480px){.setup-fields{grid-template-columns:1fr}}
-.dashboard-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap}
-.dashboard-account [hidden]{display:none}
-#account-name,#account-picker{max-width:220px;color:inherit;font:inherit;font-size:13px}
-#account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#account-picker{min-width:0;padding:7px;background:#131a27;border:1px solid #39465a;border-radius:6px}
-.dashboard-account .secondary-btn{padding:7px 10px}
