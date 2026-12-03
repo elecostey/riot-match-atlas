@@ -7,6 +7,7 @@ import json
 import os
 import threading
 import unittest
+from contextlib import closing
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
@@ -20,6 +21,61 @@ from backend.features.matches import account_registry, repository, sync, imports
 
 
 class TestAccountEmail(unittest.TestCase):
+    def test_signed_out_page_links_to_featured_players_and_account_forms(self):
+        with patch.multiple(config, AUTH_ENABLED=True, SIGN_UP_ENABLED=True), \
+             ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler) as http:
+            worker = threading.Thread(target=http.serve_forever)
+            worker.start()
+            try:
+                with closing(HTTPConnection("127.0.0.1", http.server_port, timeout=5)) as connection:
+                    connection.request("GET", "/sign-in")
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200)
+                    page = response.read().decode()
+                    connection.request("GET", "/features/auth/senna-portrait.png")
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.getheader("Content-Type"), "image/png")
+                    self.assertTrue(response.read().startswith(b"\x89PNG\r\n\x1a\n"))
+                for href in ("/featured/sindrelolpro2345", "/featured/divine", "/sign-in?mode=sign-in",
+                             "/sign-in?mode=sign-up", "/sign-in?mode=reset"):
+                    self.assertIn(f'href="{href}"', page)
+                self.assertIn('data-email-options="on"', page)
+                self.assertNotIn("<select", page)
+                self.assertNotIn("DodgeIfNoSenna", page)
+            finally:
+                http.shutdown()
+                worker.join()
+
+    def test_featured_player_reads_only_the_curated_saved_account(self):
+        accounts = [
+            {"id": "other", "name": "sindrelolpro2345#EUW", "platform": "NA1"},
+            {"id": "featured", "name": "sindrelolpro2345#EUW", "platform": "EUW1"},
+        ]
+        match = {"matchId": "EUW1_1"}
+        account = object()
+        with patch.object(account_registry, "list_accounts", return_value=accounts), \
+             patch.object(account_registry, "get_account", return_value=account) as lookup, \
+             patch.object(repository, "read_match_page", return_value=[{"remake": True}, match]) as read, \
+             ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler) as http:
+            worker = threading.Thread(target=http.serve_forever)
+            worker.start()
+            try:
+                with closing(HTTPConnection("127.0.0.1", http.server_port, timeout=5)) as connection:
+                    connection.request("GET", "/api/featured/sindrelolpro2345?account=other")
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(json.loads(response.read()), {
+                        "matches": [match], "count": 1, "hasMore": False,
+                    })
+                    connection.request("GET", "/featured/preview")
+                    self.assertEqual(connection.getresponse().status, 404)
+                lookup.assert_called_once_with("featured")
+                self.assertIs(read.call_args.kwargs["account"], account)
+            finally:
+                http.shutdown()
+                worker.join()
+
     def test_account_emails_include_a_button_and_plain_text_link(self):
         for purpose, action, minutes in (
             ("sign-up", "Verify email", 60),

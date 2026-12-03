@@ -27,9 +27,10 @@ STATIC_FILES = {
     "/hero-diamond-static.svg": ("hero-diamond-static.svg", "image/svg+xml"),
     "/hero-relic-cannon.png": ("hero-relic-cannon.png", "image/png"),
     "/featured/divine": ("index.html", "text/html; charset=utf-8"),
-    "/featured/preview": ("index.html", "text/html; charset=utf-8"),
+    "/featured/sindrelolpro2345": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
+    "/features/auth/senna-portrait.png": ("features/auth/senna-portrait.png", "image/png"),
     "/features/auth/sign-in.js": ("features/auth/sign-in.js", "text/javascript; charset=utf-8"),
     "/draft": ("index.html", "text/html; charset=utf-8"),
     "/draft.js": ("draft.js", "text/javascript; charset=utf-8"),
@@ -120,18 +121,14 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
             query = parse_qs(url.query, keep_blank_values=True)
-            if url.path in ("/api/featured/divine", "/api/featured/preview"):
-                # Guest views read fixed exports and never query private accounts.
+            if url.path == "/api/featured/sindrelolpro2345":
+                self.send_json(200, match_routes.get_featured_sindre_matches())
+                return
+            if url.path == "/api/featured/divine":
                 snapshot = config.FEATURED_DIVINE_SNAPSHOT
-                if url.path == "/api/featured/preview":
-                    snapshot = Path("/etc/secrets/senna-preview.json")
-                    if not snapshot.is_file():
-                        snapshot = config.ROOT / "data" / "senna-preview.json"
                 if snapshot is None or not snapshot.is_file():
                     raise ApiError(404, "This featured match history is not available yet.")
                 matches = json.loads(snapshot.read_text(encoding="utf-8"))
-                if url.path == "/api/featured/preview":
-                    matches = matches[:100]
                 self.send_json(200, {"matches": matches, "count": len(matches), "hasMore": False})
                 return
             if url.path == "/api/auth-options":
@@ -181,7 +178,8 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options", "nosniff")
             if config.AUTH_ENABLED and content_type.startswith("text/html"):
                 self.send_header("Cache-Control", "no-store")
-            elif url.path in ("/hero-diamond.svg", "/hero-diamond-static.svg", "/hero-relic-cannon.png"):
+            elif url.path in ("/hero-diamond.svg", "/hero-diamond-static.svg", "/hero-relic-cannon.png",
+                              "/features/auth/senna-portrait.png"):
                 self.send_header("Cache-Control", "public, max-age=3600")
             self.end_headers()
             self.wfile.write(body)

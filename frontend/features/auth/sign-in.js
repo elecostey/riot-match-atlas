@@ -1,6 +1,6 @@
 // Handles sign-in, email verification, and password reset forms.
 // Email links pass their one-time token to the server only on form submission.
-// The featured player picker links to a read-only dashboard.
+// The default view shows the featured player links. A mode opens an account form.
 const form = document.getElementById('sign-in-form');
 const error = document.getElementById('sign-in-error');
 const submit = form.querySelector('button');
@@ -36,7 +36,9 @@ const emailModes = {
   'reset-complete': ['Choose a new password', 'Password updated. You can now sign in.'],
 };
 const pageUrl = new URL(location.href);
-const token = pageUrl.hash.slice(1);
+const initialMode = pageUrl.searchParams.get('mode');
+const isCompletion = initialMode === 'sign-up-complete' || initialMode === 'reset-complete';
+const token = isCompletion ? pageUrl.hash.slice(1) : '';
 if (token) history.replaceState(null, '', pageUrl.pathname + pageUrl.search);
 
 const card = form.closest('.auth-card');
@@ -48,21 +50,18 @@ const linkForm = document.getElementById('email-link-form');
 const passwordForm = document.getElementById('email-password-form');
 const emailError = document.getElementById('email-error');
 const status = document.getElementById('email-status');
-const demoPicker = document.getElementById('demo-picker');
-const demoSection = demoPicker.closest('.demo-profiles');
-
-demoPicker.addEventListener('change', () => {
-  if (demoPicker.value === 'divine') location.assign('/featured/divine');
-  if (demoPicker.value === 'preview') location.assign('/featured/preview');
-});
+const welcome = document.getElementById('welcome-content');
+const emailEnabled = card.dataset.emailOptions === 'on';
 
 let modeVersion = 0;
 
 function showMode() {
   const version = ++modeVersion;
   const mode = new URL(location.href).searchParams.get('mode');
-  const isEmailMode = Object.hasOwn(emailModes, mode);
-  demoSection.hidden = isEmailMode;
+  const isEmailMode = emailEnabled && Object.hasOwn(emailModes, mode);
+  const isLanding = !mode;
+  welcome.hidden = !isLanding;
+  card.hidden = isLanding;
   form.hidden = isEmailMode;
   signInDescription.hidden = isEmailMode;
   linkForm.hidden = true;
@@ -104,9 +103,9 @@ function showMode() {
   };
 }
 
-if (card.dataset.emailOptions === 'on') {
+showMode();
+if (emailEnabled) {
   nav.hidden = false;
-  showMode();
   nav.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -116,7 +115,4 @@ if (card.dataset.emailOptions === 'on') {
     headingElement.focus();
   });
   window.addEventListener('popstate', showMode);
-} else {
-  demoSection.hidden = false;
 }
-card.removeAttribute('data-loading');

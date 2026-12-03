@@ -28,7 +28,7 @@ export function initializeDashboard(sharedHeader) {
   let pageUrl = new URL(location.href);
   const featuredName = {
     '/featured/divine': 'Divine#real7',
-    '/featured/preview': 'DodgeIfNoSenna#5955',
+    '/featured/sindrelolpro2345': 'sindrelolpro2345#EUW',
   }[pageUrl.pathname];
   const featured = Boolean(featuredName);
   if (featured) {

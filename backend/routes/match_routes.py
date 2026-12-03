@@ -9,7 +9,7 @@ from urllib.parse import parse_qs
 
 from backend import config
 from backend.errors import ApiError
-from backend.features.matches import imports, repository
+from backend.features.matches import account_registry, imports, repository
 from backend.infrastructure import riot_client
 from backend.infrastructure.postgres import StorageError
 
@@ -48,6 +48,21 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
         "platform": platform, "matches": matches, "count": len(matches), "seasonYear": season_year,
         "nextStart": start + len(matches), "hasMore": page_size is not None and len(rows) > page_size,
     }
+
+
+def get_featured_sindre_matches():
+    """Read the fixed featured Riot profile from the shared match cache."""
+    for entry in account_registry.list_accounts():
+        if entry["platform"] != "EUW1" or entry["name"].casefold() != "sindrelolpro2345#euw":
+            continue
+        account = account_registry.get_account(entry["id"])
+        start_time = config.active_ranked_season()[1]
+        rows = repository.read_match_page("EUW1", "europe", start_time, 0, 100, account=account)
+        matches = [row for row in rows if not row.get("remake")][:100]
+        if matches:
+            return {"matches": matches, "count": len(matches), "hasMore": False}
+        break
+    raise ApiError(404, "This featured match history is not available yet.")
 
 
 def handle_get(request, path, query, owner, account_id):
