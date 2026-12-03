@@ -2,7 +2,7 @@
 // Counts games and wins for builds, item orders, rune pages, and enemy champions.
 // Ranks them using the 95% Wilson lower bound, which accounts for sample size.
 // Uses Support Impact to break eligible ties and picks stats for the build cards.
-import { isCompletedItem, supportQuestUpgrades } from '../../shared/league-items.js';
+import { isCompletedItem, itemPatch, supportQuestUpgrades } from '../../shared/league-items.js';
 import { championKey } from '../match-filters/match-filters.js';
 import { comparisonMetrics, roamingMetricLabel } from '../support-impact/scoring.js';
 
@@ -13,6 +13,7 @@ const buildDescriptions = {
   'Defensive Healer': 'Healing/shielding or AP items with defensive gear.',
   'Defensive AD': 'AD items with tank gear.',
   AD: 'Attack damage items.',
+  Lethality: 'Most completed items grant lethality.',
 };
 const buildTypes = Object.keys(buildDescriptions);
 
@@ -71,7 +72,16 @@ const buildItems = {
     'Long Sword', 'Serrated Dirk', 'Tunneler', 'Pickaxe', 'B. F. Sword',
   ]),
 };
-function buildType(itemNames, perks) {
+function buildType(itemNames, perks, itemIds = [], catalog = null) {
+  const completed = itemIds.slice(0, 6).filter(id =>
+    isCompletedItem(id, catalog) && !supportQuestUpgrades.has(id) && !catalog[id].tags?.includes('Boots'));
+  const lethalityItems = completed.filter(id => {
+    // Riot lists base item stats separately from passive and active effects.
+    const stats = catalog[id].description?.match(/<stats>([\s\S]*?)<\/stats>/i)?.[1];
+    return /\bLethality\b/i.test(stats ?? '');
+  });
+  if (lethalityItems.length * 2 > completed.length) return 'Lethality';
+
   const normalizeName = name => name.toLowerCase().replace(/\u2019/g, "'");
   const names = itemNames.map(normalizeName);
   const belongsTo = (items, name) => [...items].some(item => normalizeName(item) === name);
@@ -163,7 +173,7 @@ const coreItemCounts = { 'first-item': 1, core: 2, 'three-core': 3, 'full-build'
 function buildItemRecords(matches, catalogs, supportScores) {
   const items = new Map();
   for (const match of matches) {
-    const patch = match.gameVersion?.split('.').slice(0, 2).join('.');
+    const patch = itemPatch(match);
     const catalog = catalogs.get(patch);
     for (const [category, count] of Object.entries(coreItemCounts)) {
       const core = match.completedItemPurchases?.slice(0, count);

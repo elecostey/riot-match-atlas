@@ -5,6 +5,7 @@
 import { championKey, createChampionFilter } from '../match-filters/match-filters.js';
 import { formatSupportValue } from '../support-impact/breakdown.js';
 import { setRuneIcon } from '../../shared/league-ui.js';
+import { itemCatalogsForMatches } from '../../shared/league-items.js';
 import {
     buildColorClass, buildDescriptions, comparePerformanceWithSupportImpact, coreItemCounts,
     buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
@@ -18,19 +19,7 @@ export function createPerformanceView({
 }) {
   const byId = id => document.getElementById(id);
 
-  const itemCatalogs = new Map();
   let buildBreakdownVersion = 0;
-
-  function itemCatalog(patch) {
-    if (!itemCatalogs.has(patch)) {
-      const request = fetch(`https://ddragon.leagueoflegends.com/cdn/${patch}.1/data/en_US/item.json`)
-        .then(response => response.ok ? response.json() : null)
-        .then(payload => payload?.data ?? null)
-        .catch(() => null);
-      itemCatalogs.set(patch, request);
-    }
-    return itemCatalogs.get(patch);
-  }
 
   function buildStatRows(records, addLabel, secondary = false) {
     return records.map(record => {
@@ -255,11 +244,10 @@ export function createPerformanceView({
     corePurchaseDataPending = matches.some(match => !Object.hasOwn(match, 'completedItemPurchases'));
     loadingBuildItems = matches.length > 0;
     renderBuildItemCategory();
-    const patches = new Set(matches.map(match => match.gameVersion?.split('.').slice(0, 2).join('.')).filter(Boolean));
-    void Promise.all([...patches].map(async patch => [patch, await itemCatalog(patch)])).then(entries => {
+    void itemCatalogsForMatches(matches).then(catalogs => {
       if (version !== buildBreakdownVersion) return;
-      currentBuildItems = buildItemRecords(matches, new Map(entries), state.supportScores);
-      itemDataUnavailable = matches.length > 0 && (!entries.length || entries.some(([, catalog]) => !catalog));
+      currentBuildItems = buildItemRecords(matches, catalogs, state.supportScores);
+      itemDataUnavailable = matches.length > 0 && (!catalogs.size || [...catalogs.values()].some(catalog => !catalog));
       loadingBuildItems = false;
       if (filters.itemKey && !selectedBuildRecord()) {
         filters.itemKey = null;

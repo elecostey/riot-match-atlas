@@ -15,6 +15,24 @@ assert.equal(buildType(['Moonstone Renewer', 'Pickaxe']), 'Healer');
 assert.equal(buildType(['Black Cleaver', 'Moonstone Renewer']), 'Hybrid Healer');
 assert.equal(buildType(['Black Cleaver', 'Shadowflame']), 'Hybrid');
 
+const finishedItem = { maps: { 11: true }, gold: { purchasable: true }, from: ['1001'] };
+const lethalityStat = '<mainText><stats><attention>15</attention> Lethality</stats></mainText>';
+const lethalityCatalog = {
+  6697: { ...finishedItem, description: lethalityStat },
+  3814: { ...finishedItem, description: lethalityStat },
+  3142: { ...finishedItem, description: lethalityStat },
+  3036: { ...finishedItem, description: '<stats>35% Armor Penetration</stats>' },
+  3009: { ...finishedItem, tags: ['Boots'] },
+  3869: { maps: { 11: true } },
+  3134: { ...finishedItem, description: lethalityStat, into: ['6697'] },
+};
+const classifyLethality = (...ids) => buildType([], null, ids, lethalityCatalog);
+assert.equal(classifyLethality(6697, 3009, 3869, 3134), 'Lethality');
+assert.equal(classifyLethality(6697, 3036), null);
+assert.equal(classifyLethality(6697, 3814, 3036), 'Lethality');
+assert.equal(classifyLethality(6697, 3814, 3142, 3036), 'Lethality');
+assert.equal(classifyLethality(3134), null);
+
 const remake = { matchId: 'remake', win: true, remake: true };
 const resultFilters = { performanceRecords: [], showVictories: true, showDefeats: true };
 assert.deepEqual(selectHistoryMatches([remake], resultFilters), {

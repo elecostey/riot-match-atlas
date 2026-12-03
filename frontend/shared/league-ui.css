@@ -7,6 +7,7 @@
 .match-build--defensive-ad{color:#FF824D}
 .match-build--hybrid{color:#B594FF}
 .match-build--hybrid-healer{color:#45C6C2}
+.match-build--lethality{color:#F48BC3}
 .build-rate-positive{color:var(--green)}
 .build-rate-negative{color:var(--red)}
 .opponent-field{position:relative}

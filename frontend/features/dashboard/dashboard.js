@@ -5,6 +5,7 @@ import { int, duration, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCat
 import { createMatchFilterState, selectMatchupMatches, selectHistoryMatches } from '../match-filters/match-filters.js';
 import { createMatchHistory } from '../match-history/match-history.js';
 import { buildTypes, buildType } from '../performance/performance.js';
+import { itemCatalogsForMatches, itemPatch } from '../../shared/league-items.js';
 import { createPerformanceView } from '../performance/performance-view.js';
 import { calculateSupportComparison } from '../support-impact/scoring.js';
 import { supportAverage, visibleRankLabel, renderOverviewStats, loadSoloRank } from './overview.js';
@@ -360,8 +361,9 @@ export function initializeDashboard() {
       const scores = new Map();
       const comparisons = new Map();
       const completedMatches = payload.matches.filter(match => !match.remake);
+      const itemCatalogs = await itemCatalogsForMatches(completedMatches);
       for (const match of completedMatches) {
-        match.buildType = buildType(match.itemNames, match.perks);
+        match.buildType = buildType(match.itemNames, match.perks, match.items, itemCatalogs.get(itemPatch(match)));
         const comparison = calculateSupportComparison(match);
         scores.set(match, comparison.score);
         if (comparison.score !== null) comparisons.set(match, comparison.metrics);
