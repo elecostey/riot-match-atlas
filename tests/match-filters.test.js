@@ -6,6 +6,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
+import { buildType } from '../frontend/features/performance/performance.js';
+
+assert.equal(buildType(['Black Cleaver', 'Aether Wisp']), 'AD');
+assert.equal(buildType(['Black Cleaver', 'Amplifying Tome', 'Faerie Charm']), 'AD');
+assert.equal(buildType(['Black Cleaver', 'Bandleglass Mirror']), 'AD');
+assert.equal(buildType(['Moonstone Renewer', 'Pickaxe']), 'Healer');
+assert.equal(buildType(['Black Cleaver', 'Moonstone Renewer']), 'Hybrid Healer');
+assert.equal(buildType(['Black Cleaver', 'Shadowflame']), 'Hybrid');
 
 const remake = { matchId: 'remake', win: true, remake: true };
 const resultFilters = { performanceRecords: [], showVictories: true, showDefeats: true };
@@ -31,6 +39,8 @@ class Element {
     this.style = { setProperty() {} };
   }
   get firstElementChild() { return this.children[0]; }
+  get textContent() { return this.children.map(child => child.textContent).join('') || this.text; }
+  set textContent(value) { this.text = value; }
   get childElementCount() { return this.children.length; }
   get selectedOptions() { return this.children.filter(option => option.value === this.value); }
   setAttribute(name, value) { this.attributes.set(name, value); }
@@ -109,6 +119,7 @@ function element(id) {
 
 const frontendDir = new URL('../frontend/', import.meta.url);
 const html = readFileSync(new URL('index.html', frontendDir), 'utf8');
+element('setup-account-fields').hidden = false;
 const tabs = new Map(['item', 'secondary'].map(group => [group,
   [...html.matchAll(new RegExp(`data-${group}-category="([^"]+)"`, 'g'))].map(([, category]) => {
     const button = element(category);
@@ -179,7 +190,7 @@ function clearFilter(label) {
 
 async function run() {
   const rank = element('lobby-rank-filter');
-  rank.append(new Option('All Ranks', ''), new Option('Diamond+', 'diamond+'));
+  rank.append(new Option('All Ranks', ''), new Option('Master+', 'master+'), new Option('Diamond+', 'diamond+'));
   element('victory-filter').checked = true;
   element('defeat-filter').checked = true;
   for (const id of ['lobby-rank-sort', 'support-sort']) element(id).append(new Element());
@@ -240,8 +251,17 @@ async function run() {
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'i');
 
   const cards = element('build-win-rates').querySelectorAll('.build-items-trigger');
-  const defensive = cards.find(card => card.textContent === 'Defensive Healer');
-  const healer = cards.find(card => card.textContent === 'Healer');
+  assert.deepEqual(cards.map(card => card.textContent), ['Healer', 'Defensive Healer']);
+  rank.value = 'master+';
+  rank.fire('change');
+  const masterCards = element('build-win-rates').querySelectorAll('.build-items-trigger');
+  assert.deepEqual(masterCards.map(card => card.textContent), ['Healer', 'Defensive Healer']);
+  assert.equal(masterCards[0].disabled, true, 'Keep a played build visible when the filter has no games for it');
+  rank.value = 'diamond+';
+  rank.fire('change');
+  const restoredCards = element('build-win-rates').querySelectorAll('.build-items-trigger');
+  const defensive = restoredCards.find(card => card.textContent === 'Defensive Healer');
+  const healer = restoredCards.find(card => card.textContent === 'Healer');
   assert.equal(defensive.attributes.get('aria-pressed'), 'false');
   defensive.fire('click');
   await flushUpdates();

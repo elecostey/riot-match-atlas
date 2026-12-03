@@ -149,13 +149,18 @@ export function initializeDashboard() {
     }
     const running = !adding && (status.phase === 'starting' || status.phase === 'importing');
     const configured = !adding && status.configured;
-    setupFields.hidden = configured;
+    setupFields.disabled = running || configured;
+    if (configured) {
+      const account = status.accounts?.find(account => account.id === status.accountId);
+      if (account && account.name.includes('#')) byId('setup-riot-id').value = account.name;
+      setupPlatform.value = status.platform;
+    }
     setupSubmit.disabled = running || !status.keyConfigured;
     setupSubmit.textContent = running ? 'Importing...' : configured ? 'Continue import' : 'Import matches';
     setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
       : running && status.phase === 'starting' ? 'Checking your Riot account...'
-        : running ? `${status.checked} games checked · ${status.saved} Senna matches saved this run`
+        : running ? `${int(status.checked)} ranked games checked · ${int(status.saved)} Senna matches saved`
           : '');
     setupStatus.hidden = !setupStatus.textContent;
     setupStatus.classList.toggle('setup-error', Boolean(!adding && status.error));
@@ -179,6 +184,8 @@ export function initializeDashboard() {
 
   setupForm.addEventListener('submit', async event => {
     event.preventDefault();
+    const fieldsWereDisabled = setupFields.disabled;
+    setupFields.disabled = true;
     setupSubmit.disabled = true;
     cancelAccount.disabled = true;
     setupStatus.textContent = 'Checking your Riot account...';
@@ -201,6 +208,7 @@ export function initializeDashboard() {
     } catch (error) {
       setupStatus.textContent = error.message || 'Could not start the import.';
       setupStatus.classList.toggle('setup-error', true);
+      setupFields.disabled = fieldsWereDisabled;
       setupSubmit.disabled = false;
     } finally {
       cancelAccount.disabled = false;
@@ -232,11 +240,18 @@ export function initializeDashboard() {
     updateButton.textContent = state.updating ? 'Updating…' : 'Update';
     setLoading(state.loading);
     if (state.updating) {
-      setNotice(`Update: ${int(status.checked)} games checked · ${int(status.saved)} new Senna matches saved.`, 'loading');
+      setNotice(status.checked
+        ? `${int(status.checked)} recent ranked games checked · ${int(status.saved)} Senna matches added`
+        : 'Checking for new matches…', 'loading');
       updatePoll = setTimeout(pollUpdate, 2000);
     } else if (status.phase === 'complete') {
-      const unavailable = status.unavailable ? ` ${int(status.unavailable)} matches unavailable.` : '';
-      setNotice(`Update complete. ${int(status.saved)} new Senna matches saved.${unavailable}`, 'success');
+      const added = status.saved
+        ? `Added ${int(status.saved)} new Senna ${status.saved === 1 ? 'match' : 'matches'}.`
+        : '';
+      const unavailable = status.unavailable
+        ? `${int(status.unavailable)} ${status.unavailable === 1 ? 'match was' : 'matches were'} unavailable.`
+        : '';
+      setNotice([added, unavailable].filter(Boolean).join(' ') || 'You’re up to date.', 'success');
     } else if (status.phase === 'error') {
       setNotice(status.error, 'error');
     }
@@ -275,15 +290,15 @@ export function initializeDashboard() {
   });
 
   function updateHistoryFilter() {
-    const hasHybrid = state.matches.some(match => match.buildType === 'Hybrid');
-    if (state.complete && !hasHybrid) {
-      if (filters.buildType === 'Hybrid') filters.buildType = null;
+    const playedBuildTypes = new Set(state.matches.map(match => match.buildType));
+    if (state.complete && !playedBuildTypes.has(filters.buildType)) {
+      filters.buildType = null;
     }
-    const availableBuildTypes = buildTypes.filter(type => type !== 'Hybrid' || hasHybrid);
+    const availableBuildTypes = buildTypes.filter(type => playedBuildTypes.has(type));
     const { rank, rankLabel, championFilters } = matchHistory;
     const matchup = selectMatchupMatches(state.matches, championFilters, rank);
     filters.matchupIds = matchup.filtered ? new Set(matchup.matches.map(match => match.matchId)) : null;
-    performanceView.renderBuildWinRates(matchup.matches.filter(match => !match.remake), availableBuildTypes, {
+    performanceView.renderBuildWinRates(matchup.matches, availableBuildTypes, {
       hasChampionFilter: matchup.hasChampionFilter, rankLabel: rank ? rankLabel : '',
     });
     renderMatchHistory();
@@ -344,14 +359,14 @@ export function initializeDashboard() {
 
       const scores = new Map();
       const comparisons = new Map();
-      for (const match of payload.matches) {
-        if (match.remake) continue;
+      const completedMatches = payload.matches.filter(match => !match.remake);
+      for (const match of completedMatches) {
         match.buildType = buildType(match.itemNames, match.perks);
         const comparison = calculateSupportComparison(match);
         scores.set(match, comparison.score);
         if (comparison.score !== null) comparisons.set(match, comparison.metrics);
       }
-      state.matches = payload.matches;
+      state.matches = completedMatches;
       matchHistory.resetPage();
       state.supportScores = scores;
       state.supportComparisons = comparisons;

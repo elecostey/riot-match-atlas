@@ -6,7 +6,15 @@ import { isCompletedItem, supportQuestUpgrades } from '../../shared/league-items
 import { championKey } from '../match-filters/match-filters.js';
 import { comparisonMetrics, roamingMetricLabel } from '../support-impact/scoring.js';
 
-const buildTypes = ['Healer', 'Defensive Healer', 'AD', 'Defensive AD', 'Hybrid', 'Hybrid Healer'];
+const buildDescriptions = {
+  Hybrid: 'AD and damage-focused AP items.',
+  'Hybrid Healer': 'AD and healing/shielding items.',
+  Healer: 'Healing/shielding or AP items.',
+  'Defensive Healer': 'Healing/shielding or AP items with defensive gear.',
+  'Defensive AD': 'AD items with tank gear.',
+  AD: 'Attack damage items.',
+};
+const buildTypes = Object.keys(buildDescriptions);
 
 const buildItems = {
   // AP with base mana regeneration, or heal and shield power.
@@ -57,12 +65,20 @@ const buildItems = {
     'Guardian Angel', "Death's Dance", 'Maw of Malmortius', "Wit's End",
     'Mercurial Scimitar', "Banshee's Veil", "Zhonya's Hourglass",
   ]),
+  Component: new Set([
+    'Forbidden Idol', 'Bandleglass Mirror', 'Amplifying Tome', 'Blasting Wand',
+    'Needlessly Large Rod', 'Dark Seal', 'Fiendish Codex', 'Aether Wisp',
+    'Long Sword', 'Serrated Dirk', 'Tunneler', 'Pickaxe', 'B. F. Sword',
+  ]),
 };
 function buildType(itemNames, perks) {
   const normalizeName = name => name.toLowerCase().replace(/\u2019/g, "'");
   const names = itemNames.map(normalizeName);
   const belongsTo = (items, name) => [...items].some(item => normalizeName(item) === name);
   const hasItem = items => names.some(name => belongsTo(items, name));
+  // Components can signal defensive intent, but only completed items form a hybrid.
+  const hasCompletedItem = items => names.some(name =>
+    belongsTo(items, name) && !belongsTo(buildItems.Component, name));
   const support = hasItem(buildItems.Support);
   const healer = support || names.includes('dream maker');
   const ad = hasItem(buildItems.AD);
@@ -71,10 +87,10 @@ function buildType(itemNames, perks) {
   const defensive = tank || resistTank || hasItem(buildItems.Defensive);
   const ap = hasItem(buildItems.AP);
   if (defensive && ap && (healer || !ad)) return 'Defensive Healer';
-  if (ad) {
-    if (tank) return 'Defensive AD';
-    if (support) return 'Hybrid Healer';
-    if (ap) return 'Hybrid';
+  if (ad && tank) return 'Defensive AD';
+  if (hasCompletedItem(buildItems.AD)) {
+    if (hasCompletedItem(buildItems.Support)) return 'Hybrid Healer';
+    if (hasCompletedItem(buildItems.AP)) return 'Hybrid';
     return 'AD';
   }
   if (tank || resistTank) {
@@ -90,7 +106,7 @@ function buildType(itemNames, perks) {
   if ((healer || ap || names.includes('faerie charm'))
     && hasItem(buildItems.FinishedBoots) && hasItem(buildItems.ResistComponent)) return 'Defensive Healer';
   if (healer || ap) return 'Healer';
-  return null;
+  return ad ? 'AD' : null;
 }
 
 const buildColorClass = type => `match-build--${type.toLowerCase().replaceAll(' ', '-')}`;
@@ -365,7 +381,7 @@ function summarizeMatches(matches) {
 }
 
 export {
-  buildTypes, buildType, buildColorClass, matchupLineup, comparePerformanceWithSupportImpact, coreItemCounts,
+  buildTypes, buildDescriptions, buildType, buildColorClass, matchupLineup, comparePerformanceWithSupportImpact, coreItemCounts,
   buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
   restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, buildPointDrivers, selectBuildPointDrivers,
   buildWinRateRecords, summarizeMatches,

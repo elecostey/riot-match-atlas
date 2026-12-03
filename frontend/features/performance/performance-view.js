@@ -6,7 +6,7 @@ import { championKey, createChampionFilter } from '../match-filters/match-filter
 import { formatSupportValue } from '../support-impact/breakdown.js';
 import { setRuneIcon } from '../../shared/league-ui.js';
 import {
-    buildColorClass, comparePerformanceWithSupportImpact, coreItemCounts,
+    buildColorClass, buildDescriptions, comparePerformanceWithSupportImpact, coreItemCounts,
     buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
     restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, buildPointDrivers, selectBuildPointDrivers,
     buildWinRateRecords,
@@ -382,7 +382,16 @@ export function createPerformanceView({
       const trigger = document.createElement('button');
       trigger.className = 'build-items-trigger';
       trigger.type = 'button';
-      trigger.textContent = type;
+      const buildName = document.createElement('span');
+      buildName.className = 'build-card-name';
+      buildName.textContent = type;
+      trigger.appendChild(buildName);
+      const tooltip = document.createElement('span');
+      tooltip.className = 'build-card-tooltip';
+      tooltip.id = `build-description-${buildColorClass(type)}`;
+      tooltip.setAttribute('role', 'tooltip');
+      tooltip.textContent = buildDescriptions[type];
+      trigger.setAttribute('aria-describedby', tooltip.id);
       trigger.disabled = !state.complete || (games === 0 && activeBuild !== type);
       trigger.setAttribute('aria-controls', 'build-items match-list');
       trigger.setAttribute('aria-pressed', String(activeBuild === type));
@@ -396,6 +405,7 @@ export function createPerformanceView({
         onHistoryChange();
       });
       label.appendChild(trigger);
+      label.appendChild(tooltip);
       const rate = document.createElement('div');
       rate.className = 'build-rate-value';
       if (state.complete && games) rate.classList.add(wins * 2 >= games ? 'build-rate-positive' : 'build-rate-negative');
