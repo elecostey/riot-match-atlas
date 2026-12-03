@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account settings · Senna Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/features/account/account.css">
+  <script type="module" src="/features/account/account.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Senna Lab home">
+        <span class="brand-symbol" aria-hidden="true">&#9672;</span>
+        <span>SENNA<span class="brand-accent">LAB</span></span>
+      </a>
+      <nav class="page-nav" aria-label="Main navigation">
+        <a href="/">Dashboard</a>
+        <a href="/draft">Draft Advisor</a>
+        <a href="/account" aria-current="page">Account settings</a>
+      </nav>
+    </header>
+    <main class="account-settings">
+      <h1>Account settings</h1>
+      <p id="account-status" role="status">Loading account settings…</p>
+      <section id="account-info" class="panel account-section" hidden>
+        <h2>Senna Lab account</h2>
+        <p id="account-identity"></p>
+        <details>
+          <summary>Change password</summary>
+          <form id="account-password">
+            <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" maxlength="256" required></label>
+            <label>New password <input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+            <button type="submit" class="secondary-btn">Save password</button>
+            <p id="password-status" role="status"></p>
+          </form>
+        </details>
+      </section>
+      <section id="account-profiles" class="panel account-section" hidden>
+        <div class="account-section-heading">
+          <h2>Followed Riot profiles</h2>
+          <a href="/?follow=1">Follow a Riot profile</a>
+        </div>
+        <ul id="account-profile-list"></ul>
+        <p id="account-profile-status" role="status"></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

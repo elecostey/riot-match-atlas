@@ -42,6 +42,20 @@ def initialize():
             )
         """)
         database.execute("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS owner TEXT REFERENCES users(username)")
+        database.execute("""
+            CREATE TABLE IF NOT EXISTS followed_accounts (
+                username TEXT NOT NULL REFERENCES users(username),
+                account_id TEXT NOT NULL REFERENCES accounts(account_id),
+                PRIMARY KEY (username, account_id)
+            )
+        """)
+        # Clear the legacy links after copying them so startup cannot restore an unfollow.
+        database.execute("""
+            INSERT INTO followed_accounts (username, account_id)
+            SELECT owner, account_id FROM accounts WHERE owner IS NOT NULL
+            ON CONFLICT DO NOTHING
+        """)
+        database.execute("UPDATE accounts SET owner = NULL WHERE owner IS NOT NULL")
         database.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT")
         database.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email)")
         database.execute("""
@@ -82,11 +96,37 @@ def create_user(username, password, account_ids=()):
             raise ValueError("That username already exists.")
         for account_id in account_ids:
             assigned = database.execute("""
-                UPDATE accounts SET owner = ? WHERE account_id = ? AND owner IS NULL
-                RETURNING account_id
+                INSERT INTO followed_accounts (username, account_id)
+                SELECT ?, account_id FROM accounts WHERE account_id = ?
+                ON CONFLICT DO NOTHING RETURNING account_id
             """, (username, account_id)).fetchone()
             if not assigned:
-                raise ValueError(f"Account {account_id} is missing or already assigned.")
+                raise ValueError(f"Account {account_id} is missing or already linked.")
+
+
+def account_info(username):
+    with open_registry() as database:
+        email = database.execute("SELECT email FROM users WHERE username = ?", (username,)).fetchone()[0]
+    return {"username": username, "email": email,
+            "accounts": account_registry.list_accounts(owner=username)}
+
+
+def change_password(username, current, replacement, token):
+    if not isinstance(replacement, str) or not 12 <= len(replacement) <= 256:
+        raise ApiError(400, "Use a password of 12 to 256 characters.")
+    if not isinstance(current, str) or len(current) > 256:
+        raise ApiError(400, "Enter your current password.")
+    with open_registry() as database, database.transaction():
+        salt, expected = database.execute("""
+            SELECT salt, password_hash FROM users WHERE username = ? FOR UPDATE
+        """, (username,)).fetchone()
+        if not hmac.compare_digest(password_hash(current, salt), expected):
+            raise ApiError(400, "The current password is incorrect.")
+        new_salt = secrets.token_bytes(16)
+        database.execute("UPDATE users SET salt = ?, password_hash = ? WHERE username = ?",
+                         (new_salt, password_hash(replacement, new_salt), username))
+        database.execute("DELETE FROM sessions WHERE username = ? AND token_hash <> ?",
+                         (username, token_hash(token)))
 
 
 def limit_sign_in_attempts():

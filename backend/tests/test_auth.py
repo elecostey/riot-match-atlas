@@ -75,6 +75,10 @@ class TestAuthenticatedDashboard(unittest.TestCase):
                 auth.create_user("fIrSt", password)
             auth.create_user("second", password, [second_id])
             auth.create_user("new-user", password)
+            with auth.open_registry() as database, database.transaction():
+                database.execute("DELETE FROM followed_accounts WHERE username = ?", ("second",))
+                database.execute("UPDATE accounts SET owner = ? WHERE account_id = ?", ("second", second_id))
+            auth.initialize()
 
             with ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler) as http:
                 worker = threading.Thread(target=http.serve_forever)
@@ -124,6 +128,50 @@ class TestAuthenticatedDashboard(unittest.TestCase):
                                                  {"account": other, "add": True})[0], 404)
                     refresh.assert_not_called()
                     lookup.assert_not_called()
+                    self.assertEqual(request("GET", "/api/account")[0], 401)
+                    self.assertEqual(request("GET", "/api/account", first)[2]["username"], "first")
+                    finish_refresh = threading.Event()
+
+                    def delayed_refresh(*args, **kwargs):
+                        finish_refresh.wait(timeout=5)
+                        return {"saved": 1}
+
+                    refresh.side_effect = delayed_refresh
+                    try:
+                        with patch.object(riot_client, "riot_get", return_value={"puuid": "second-player"}):
+                            status, _, shared = request("POST", "/api/setup", first, "setup",
+                                                        {"riotId": "Second#EUW", "platform": "EUW1", "add": True})
+                        self.assertEqual(status, 202)
+                        self.assertEqual(shared["accountId"], second_id)
+                        self.assertFalse(shared["ready"])
+                        self.assertTrue(shared["checkingLatest"])
+                        self.assertTrue(request("GET", f"/api/setup?account={second_id}", second)[2]["ready"])
+                    finally:
+                        finish_refresh.set()
+                        with setup.sync_lock:
+                            refresh.side_effect = None
+                    refresh.assert_called_once()
+                    self.assertFalse(refresh.call_args.kwargs["backfill"])
+                    self.assertTrue(refresh.call_args.kwargs["adaptive"])
+                    self.assertTrue(request("GET", f"/api/setup?account={second_id}", first)[2]["ready"])
+                    self.assertEqual(request("GET", f"/api/matches?account={second_id}", first)[2]["matches"],
+                                     [{"matchId": "second-player"}])
+                    self.assertEqual(request("POST", "/api/account/unfollow", first, "auth",
+                                             {"accountId": second_id})[0], 200)
+                    auth.initialize()
+                    self.assertEqual(request("GET", f"/api/matches?account={second_id}", first)[0], 404)
+                    self.assertEqual(request("GET", f"/api/matches?account={second_id}", second)[0], 200)
+                    refresh.assert_called_once()
+                    other_session = sign_in("second")
+                    replacement = "replacement password"
+                    self.assertEqual(request("POST", "/api/account/password", second, "auth", {
+                        "currentPassword": password, "newPassword": replacement,
+                    })[0], 200)
+                    self.assertEqual(request("GET", "/api/account", second)[0], 200)
+                    self.assertEqual(request("GET", "/api/account", other_session)[0], 401)
+                    self.assertEqual(request("POST", "/api/sign-in", action="auth", body={
+                        "username": "second", "password": replacement,
+                    })[0], 200)
                     self.assertEqual(request("GET", "/api/matches", new_user)[2]["matches"], [])
                     status, _, result = request("POST", "/api/setup", new_user, "setup",
                                                  {"riotId": "New#EUW", "platform": "EUW1"})

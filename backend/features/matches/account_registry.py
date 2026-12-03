@@ -76,7 +76,10 @@ def postgres_accounts(account_id=None, *, owner=None):
             conditions.append("account_id = ?")
             parameters.append(account_id)
         if owner is not None:
-            conditions.append("owner = ?")
+            conditions.append("""
+                EXISTS (SELECT 1 FROM followed_accounts
+                        WHERE followed_accounts.account_id = accounts.account_id AND username = ?)
+            """)
             parameters.append(owner)
         where = " WHERE " + " AND ".join(conditions) if conditions else ""
         rows = database.execute(columns + where + " ORDER BY account_id", parameters).fetchall()
@@ -108,12 +111,6 @@ def save_account(account_id, saved, *, aliases, owner=None):
         with open_postgres_schema(REGISTRY_SCHEMA) as database, database.transaction():
             prepare_registry(database)
             values = postgres_account_values(account_id, saved, aliases)
-            if owner is not None:
-                database.execute("""
-                    INSERT INTO accounts (account_id, puuid, aliases, platform, name, complete, owner)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, (*values, owner))
-                return
             database.execute("""
                 INSERT INTO accounts (account_id, puuid, aliases, platform, name, complete)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -121,6 +118,8 @@ def save_account(account_id, saved, *, aliases, owner=None):
                     puuid = excluded.puuid, aliases = excluded.aliases,
                     platform = excluded.platform, name = excluded.name, complete = excluded.complete
             """, values)
+            if owner is not None:
+                follow_account(database, owner, account_id)
         return
     path = metadata_path(account_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +131,24 @@ def save_account(account_id, saved, *, aliases, owner=None):
 def postgres_account_values(account_id, saved, aliases):
     return (account_id, saved["puuid"], list(aliases), saved["platform"],
             saved.get("name"), bool(saved.get("complete")))
+
+
+def follow_account(database, username, account_id):
+    database.execute("""
+        INSERT INTO followed_accounts (username, account_id)
+        VALUES (?, ?) ON CONFLICT DO NOTHING
+    """, (username, account_id))
+
+
+def follow_existing_account(username, account_id):
+    with open_postgres_schema(REGISTRY_SCHEMA, existing=True) as database:
+        follow_account(database, username, account_id)
+
+
+def unfollow_account(username, account_id):
+    with open_postgres_schema(REGISTRY_SCHEMA, existing=True) as database:
+        database.execute("DELETE FROM followed_accounts WHERE username = ? AND account_id = ?",
+                         (username, account_id))
 
 
 def list_accounts(*, owner=None):

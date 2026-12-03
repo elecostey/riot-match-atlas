@@ -86,6 +86,7 @@ export function initializeDashboard() {
     accountPicker.hidden = accounts.length < 2;
     addAccount.hidden = accounts.length === 0;
     signOut.hidden = !status.authenticated;
+    byId('account-settings-link').hidden = !status.authenticated;
     accountName.textContent = accounts[0]?.name ?? '';
     accountPicker.replaceChildren(...accounts.map(account => {
       const option = document.createElement('option');
@@ -158,10 +159,12 @@ export function initializeDashboard() {
       setupPlatform.value = status.platform;
     }
     setupSubmit.disabled = running || !status.keyConfigured;
-    setupSubmit.textContent = running ? 'Importing...' : configured ? 'Continue import' : 'Import matches';
+    setupSubmit.textContent = status.checkingLatest && running ? 'Checking latest games…'
+      : running ? 'Importing...' : configured ? 'Continue import' : 'Import matches';
     setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
-      : running && status.phase === 'starting' ? 'Checking your Riot account...'
+      : running && status.checkingLatest && !status.checked ? 'Checking for new matches…'
+        : running && status.phase === 'starting' ? 'Checking your Riot account...'
         : running ? `${int(status.checked)} ranked games checked · ${int(status.saved)} Senna matches saved`
           : '');
     setupStatus.hidden = !setupStatus.textContent;
@@ -359,6 +362,11 @@ export function initializeDashboard() {
         if (payload.setup.authenticated && payload.setup.accountId !== accountId) {
           switchAccount(payload.setup.accountId);
           return false;
+        }
+        if (pageUrl.searchParams.has('follow')) {
+          adding = payload.setup.accounts.length > 0;
+          pageUrl.searchParams.delete('follow');
+          history.replaceState(history.state, '', pageUrl);
         }
         showSetup(payload.setup);
         if (!payload.setup.ready) {

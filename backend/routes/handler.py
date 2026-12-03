@@ -19,6 +19,9 @@ from backend.routes import auth_routes, match_routes
 FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
+    "/account": ("features/account/account.html", "text/html; charset=utf-8"),
+    "/features/account/account.js": ("features/account/account.js", "text/javascript; charset=utf-8"),
+    "/features/account/account.css": ("features/account/account.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/hero-diamond.svg": ("hero-diamond.svg", "image/svg+xml"),
     "/hero-diamond-static.svg": ("hero-diamond-static.svg", "image/svg+xml"),
@@ -130,7 +133,9 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             if url.path == "/api/auth-options":
                 self.send_json(200, {"signUp": config.AUTH_ENABLED and config.SIGN_UP_ENABLED})
                 return
-            if config.AUTH_ENABLED and url.path in ("/", "/draft") and not sessions.session_user(self.session_token()):
+            if url.path == "/account" and not config.AUTH_ENABLED:
+                raise ApiError(404, "Page not found.")
+            if config.AUTH_ENABLED and url.path in ("/", "/draft", "/account") and not sessions.session_user(self.session_token()):
                 self.send_response(303)
                 self.send_header("Location", "/sign-in")
                 self.send_header("Cache-Control", "no-store")
@@ -139,6 +144,11 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 return
             if url.path.startswith("/api/"):
                 owner, account_id = self.account_context(query.get("account", [None])[0])
+            if url.path == "/api/account":
+                if owner is None:
+                    raise ApiError(404, "Page not found.")
+                self.send_json(200, sessions.account_info(owner))
+                return
             if url.path == "/" and {"draftAllies", "draftEnemies"} & parse_qs(
                 url.query, keep_blank_values=True
             ).keys():
@@ -178,7 +188,8 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         url = urlsplit(self.path)
         if url.path in ("/api/sign-in", "/api/sign-out", "/api/sign-up", "/api/reset",
-                        "/api/sign-up-complete", "/api/reset-complete"):
+                        "/api/sign-up-complete", "/api/reset-complete", "/api/account/unfollow",
+                        "/api/account/password"):
             auth_routes.handle_post(self, url.path)
             return
         match_routes.handle_post(self, url)

@@ -32,8 +32,18 @@ def status(account_id=DEFAULT_ID, *, owner=None):
     managed = saved.get("puuid") == account.puuid
     ready = bool(account.puuid and (not managed or saved.get("complete"))
                  and repository.database_exists(account))
+    progress = dict(_progress.get(account_id, {"phase": "idle"}))
+    follow_owner = progress.pop("follow_owner", None)
+    if follow_owner is not None:
+        if follow_owner != owner:
+            progress = {"phase": "idle"}
+        elif progress["phase"] in ("starting", "importing"):
+            ready = False
+            progress["checkingLatest"] = True
+        elif progress["phase"] == "error" and ready:
+            progress["update"] = True
     return {
-        **_progress.get(account_id, {"phase": "idle"}),
+        **progress,
         "accountId": account_id, "accounts": list_accounts(owner=owner),
         "authenticated": owner is not None,
         "nameLookupNeeded": ready and account_id == DEFAULT_ID and not (managed and saved.get("name")),
@@ -142,6 +152,18 @@ def start(riot_id, platform, account_id=DEFAULT_ID, *, add=False, owner=None):
             for entry in list_accounts():
                 existing = get_account(entry["id"])
                 if saved["puuid"] in existing.aliases or saved["puuid"] == existing.puuid:
+                    if owner is not None:
+                        existing_id = entry["id"]
+                        account_registry.follow_existing_account(owner, existing_id)
+                        existing_saved = None if status(existing_id, owner=owner)["ready"] else (
+                            account_registry.read_account(existing_id)
+                        )
+                        _progress[existing_id] = {"phase": "starting"}
+                        if existing_saved is None:
+                            _progress[existing_id]["follow_owner"] = owner
+                        threading.Thread(target=run_import, args=(existing_id, existing, existing_saved),
+                                         daemon=True).start()
+                        return existing_id
                     raise riot_client.ApiError(409, "This Riot account is already listed.")
             if new_account:
                 account_id = uuid4().hex
