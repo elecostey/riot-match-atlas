@@ -20,6 +20,8 @@ FRONTEND = config.ROOT / "frontend"
 
 STATIC_FILES = {
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    "/hero-diamond.svg": ("hero-diamond.svg", "image/svg+xml"),
+    "/hero-diamond-static.svg": ("hero-diamond-static.svg", "image/svg+xml"),
     "/featured/divine": ("index.html", "text/html; charset=utf-8"),
     "/featured/preview": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
@@ -160,6 +162,8 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options", "nosniff")
             if config.AUTH_ENABLED and content_type.startswith("text/html"):
                 self.send_header("Cache-Control", "no-store")
+            elif url.path in ("/hero-diamond.svg", "/hero-diamond-static.svg"):
+                self.send_header("Cache-Control", "public, max-age=3600")
             self.end_headers()
             self.wfile.write(body)
         except ApiError as exc:

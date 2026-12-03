@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 290" focusable="false" aria-hidden="true">
+            <defs>
+              <linearGradient id="sennaOuterFacing-subtle" x1="28%" y1="22%" x2="78%" y2="82%">
+                <stop offset="0%" stop-color="#d8be87"/>
+                <stop offset="52%" stop-color="#b39766"/>
+                <stop offset="100%" stop-color="#8f7144"/>
+              </linearGradient>
+              <linearGradient id="sennaFrameHighlight-subtle" x1="75%" y1="15%" x2="20%" y2="85%">
+                <stop offset="0%" stop-color="#e6cb92"/>
+                <stop offset="100%" stop-color="#9a7b4d"/>
+              </linearGradient>
+            </defs>
+
+            <style>
+              .senna-spin-static { display: none; }
+              @media (prefers-reduced-motion: reduce) {
+                .senna-spin-motion { display: none; }
+                .senna-spin-static { display: inline; }
+              }
+            </style>
+
+            
+            <path d="M217 136 169 202 165 197 213 131Z" fill="#6f532f" opacity="0.38"/>
+            <path d="M169 202 103 154 99 149 165 197Z" fill="#7c6037" opacity="0.42"/>
+            <path d="M151.6 92 213 136.6 209 131.6 147.6 87Z" fill="#c2a36f" opacity="0.34"/>
+            <path d="M107 153.4 151.6 92 147.6 87 103 148.4Z" fill="#86693f" opacity="0.36"/>
+
+            
+            <path d="M151 88 217 136 169 202 103 154Z M151.6 92 213 136.6 168.4 198 107 153.4Z" fill="url(#sennaOuterFacing-subtle)" fill-rule="evenodd"/>
+            <path d="M151 88 L217 136 L169 202" fill="none" stroke="url(#sennaFrameHighlight-subtle)" stroke-width="0.85" opacity="0.58" stroke-linejoin="round"/>
+
+            
+            <g class="senna-spin-motion">
+              <path d="M153.7224 109.3979 L194.1358 142.0579 L173.3221 133.9624Z" fill="#dcbe85" stroke="#dcbe85" stroke-width="0.28" stroke-linejoin="round" opacity="1">
+              </path>
+              <path d="M166.5187 181.9693 L173.3221 133.9624 L194.1358 142.0579Z" fill="#b79865" stroke="#b79865" stroke-width="0.28" stroke-linejoin="round" opacity="1">
+              </path>
+              <path d="M153.7224 109.3979 L173.3221 133.9624 L123.7460 148.1211Z" fill="#ad8e5d" stroke="#ad8e5d" stroke-width="0.28" stroke-linejoin="round" opacity="1">
+              </path>
+              <path d="M166.5187 181.9693 L123.7460 148.1211 L173.3221 133.9624Z" fill="#89693e" stroke="#89693e" stroke-width="0.28" stroke-linejoin="round" opacity="1">
+              </path>
+              <path d="M153.7224 109.3979 L123.7460 148.1211 L148.5622 154.4729Z" fill="#89693e" stroke="#89693e" stroke-width="0.28" stroke-linejoin="round" opacity="0">
+              </path>
+              <path d="M166.5187 181.9693 L148.5622 154.4729 L123.7460 148.1211Z" fill="#89693e" stroke="#89693e" stroke-width="0.28" stroke-linejoin="round" opacity="0">
+              </path>
+              <path d="M153.7224 109.3979 L148.5622 154.4729 L194.1358 142.0579Z" fill="#8a6a3f" stroke="#8a6a3f" stroke-width="0.28" stroke-linejoin="round" opacity="0">
+              </path>
+              <path d="M166.5187 181.9693 L194.1358 142.0579 L148.5622 154.4729Z" fill="#89693e" stroke="#89693e" stroke-width="0.28" stroke-linejoin="round" opacity="0">
+              </path>
+            </g>
+            <g class="senna-spin-static">
+              <path d="M153.7224 109.3979 L194.1358 142.0579 L173.3221 133.9624Z" fill="#dcbe85" stroke="#dcbe85" stroke-width="0.28" stroke-linejoin="round"/><path d="M166.5187 181.9693 L173.3221 133.9624 L194.1358 142.0579Z" fill="#b79865" stroke="#b79865" stroke-width="0.28" stroke-linejoin="round"/><path d="M153.7224 109.3979 L173.3221 133.9624 L123.7460 148.1211Z" fill="#ad8e5d" stroke="#ad8e5d" stroke-width="0.28" stroke-linejoin="round"/><path d="M166.5187 181.9693 L123.7460 148.1211 L173.3221 133.9624Z" fill="#89693e" stroke="#89693e" stroke-width="0.28" stroke-linejoin="round"/></g>
+          </svg>
