@@ -18,8 +18,8 @@ h1 span{color:var(--gold)}
 .hero-orbits-front{clip-path:polygon(47.1875% 30.3448%,67.8125% 46.8966%,52.8125% 69.6552%,32.1875% 53.1034%)}
 .hero-orbits-front .orbit{clip-path:inset(50% -12px -12px -12px)}
 .orbit{border:1px solid;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--orbit-tilt));border-radius:50%}
-.orbit-outer{width:290px;height:92px;--orbit-tilt:-22deg;border-color:#b6cbd82e}
-.orbit-inner{width:234px;height:138px;--orbit-tilt:30deg;border-color:#a1b4ad40}
+.orbit-outer{width:340px;height:170px;--orbit-tilt:30deg;border-color:#b6cbd82e}
+.orbit-inner{width:290px;height:92px;--orbit-tilt:-26deg;border-color:#a1b4ad40}
 .hero-diamond{position:absolute;inset:0;width:100%;height:100%;color:#bb9d68}
 .orbit-point{position:absolute;top:0;left:0;width:7px;height:7px;background:var(--gold);border-radius:50%;box-shadow:0 0 10px #e8c68980;offset-path:ellipse(50% 50% at 50% 50%);offset-distance:var(--orbit-start)}
 .point-a{--orbit-start:52%;--orbit-duration:56s;opacity:.95}
