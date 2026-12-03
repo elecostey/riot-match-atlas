@@ -8,9 +8,16 @@ button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 [hidden]{display:none!important}
 .page-glows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.page-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(85px);opacity:.15;z-index:0}
-.page-glow-one{width:560px;height:560px;left:-240px;top:-220px;background:var(--gold);filter: blur(105px);}
-.page-glow-two{width:420px;height:420px;right:-280px;top:340px;background:#6861be;opacity:.1}
+.page-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(var(--glow-blur));opacity:var(--glow-opacity);z-index:0}
+.page-glow-one{width:560px;height:560px;left:-240px;top:-220px;background:var(--gold);--glow-blur:105px;--glow-opacity:.15}
+.page-glow-two{width:420px;height:420px;right:-280px;top:340px;background:#6861be;--glow-blur:85px;--glow-opacity:.1;--glow-delay:-7s}
+@media(prefers-reduced-motion:no-preference){
+  .page-glow{animation:ambient-glow-breathe 20s ease-in-out var(--glow-delay,0s) infinite}
+}
+@keyframes ambient-glow-breathe{
+  0%,100%{opacity:var(--glow-opacity);filter:blur(var(--glow-blur))}
+  50%{opacity:calc(var(--glow-opacity) * 1.42);filter:blur(calc(var(--glow-blur) * 1.25))}
+}
 .shell{width:min(1160px,calc(100% - 64px));margin:0 auto;position:relative;z-index:1}
 .topbar{height:96px;display:flex;align-items:center;gap:40px;border-bottom:1px solid #222b3b}
 .topbar>.brand{flex:none}
