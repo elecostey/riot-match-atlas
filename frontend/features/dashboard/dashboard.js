@@ -392,8 +392,13 @@ export function initializeDashboard(sharedHeader) {
           return false;
         }
       }
-      if (featured) byId('stat-rank').closest('.rank-card').hidden = true;
-      else if (!state.complete) void loadSoloRank(scopedUrl('/api/rank'), () => revision === accountRevision);
+      if (pageUrl.pathname === '/featured/sindrelolpro2345') {
+        void loadSoloRank('/api/featured/sindrelolpro2345/rank', () => revision === accountRevision);
+      } else if (featured) {
+        byId('stat-rank').closest('.rank-card').hidden = true;
+      } else if (!state.complete) {
+        void loadSoloRank(scopedUrl('/api/rank'), () => revision === accountRevision);
+      }
 
       const scores = new Map();
       const comparisons = new Map();

@@ -126,6 +126,9 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             if url.path == "/api/featured/sindrelolpro2345":
                 self.send_json(200, match_routes.get_featured_sindre_matches())
                 return
+            if url.path == "/api/featured/sindrelolpro2345/rank":
+                self.send_json(200, match_routes.get_featured_sindre_rank())
+                return
             if url.path == "/api/featured/divine":
                 snapshot = config.FEATURED_DIVINE_SNAPSHOT
                 if snapshot is None or not snapshot.is_file():

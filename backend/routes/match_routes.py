@@ -4,7 +4,9 @@ Start imports and updates through the matches feature.
 """
 
 import re
+import time
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from urllib.parse import parse_qs
 
 from backend import config
@@ -50,19 +52,32 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
     }
 
 
-def get_featured_sindre_matches():
-    """Read the fixed featured Riot profile from the shared match cache."""
+def get_featured_sindre_account():
+    """Resolve the featured profile without accepting a guest-supplied ID."""
     for entry in account_registry.list_accounts():
-        if entry["platform"] != "EUW1" or entry["name"].casefold() != "sindrelolpro2345#euw":
-            continue
-        account = account_registry.get_account(entry["id"])
-        start_time = config.active_ranked_season()[1]
-        rows = repository.read_match_page("EUW1", "europe", start_time, 0, 100, account=account)
-        matches = [row for row in rows if not row.get("remake")][:100]
-        if matches:
-            return {"matches": matches, "count": len(matches), "hasMore": False}
-        break
+        if entry["platform"] == "EUW1" and entry["name"].casefold() == "sindrelolpro2345#euw":
+            return account_registry.get_account(entry["id"])
     raise ApiError(404, "This featured match history is not available yet.")
+
+
+def get_featured_sindre_matches():
+    account = get_featured_sindre_account()
+    start_time = config.active_ranked_season()[1]
+    rows = repository.read_match_page("EUW1", "europe", start_time, 0, None, account=account)
+    matches = [row for row in rows if not row.get("remake")]
+    if not matches:
+        raise ApiError(404, "This featured match history is not available yet.")
+    return {"matches": matches, "count": len(matches), "hasMore": False}
+
+
+@lru_cache(maxsize=4)
+def featured_sindre_rank(puuid, platform, _hour):
+    return riot_client.get_solo_rank(puuid, platform)
+
+
+def get_featured_sindre_rank():
+    account = get_featured_sindre_account()
+    return featured_sindre_rank(account.puuid, account.platform, int(time.monotonic() // 3600))
 
 
 def handle_get(request, path, query, owner, account_id):

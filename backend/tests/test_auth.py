@@ -62,11 +62,13 @@ class TestAccountEmail(unittest.TestCase):
             {"id": "other", "name": "sindrelolpro2345#EUW", "platform": "NA1"},
             {"id": "featured", "name": "sindrelolpro2345#EUW", "platform": "EUW1"},
         ]
-        match = {"matchId": "EUW1_1"}
-        account = object()
+        matches = [{"matchId": f"EUW1_{number}"} for number in range(120)]
+        account = config.MatchAccount("test-puuid", ("test-puuid",), "EUW1", config.MATCH_DATABASE)
+        rank = {"ranked": True, "tier": "MASTER", "division": "I", "lp": 100}
         with patch.object(account_registry, "list_accounts", return_value=accounts), \
              patch.object(account_registry, "get_account", return_value=account) as lookup, \
-             patch.object(repository, "read_match_page", return_value=[{"remake": True}, match]) as read, \
+             patch.object(repository, "read_match_page", return_value=[{"remake": True}, *matches]) as read, \
+             patch.object(riot_client, "get_solo_rank", return_value=rank) as rank_lookup, \
              ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler) as http:
             worker = threading.Thread(target=http.serve_forever)
             worker.start()
@@ -76,12 +78,19 @@ class TestAccountEmail(unittest.TestCase):
                     response = connection.getresponse()
                     self.assertEqual(response.status, 200)
                     self.assertEqual(json.loads(response.read()), {
-                        "matches": [match], "count": 1, "hasMore": False,
+                        "matches": matches, "count": 120, "hasMore": False,
                     })
+                    for _ in range(2):
+                        connection.request("GET", "/api/featured/sindrelolpro2345/rank?account=other")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(json.loads(response.read()), rank)
                     connection.request("GET", "/featured/preview")
                     self.assertEqual(connection.getresponse().status, 404)
-                lookup.assert_called_once_with("featured")
+                self.assertEqual([call.args for call in lookup.call_args_list], [("featured",)] * 3)
+                self.assertIsNone(read.call_args.args[4])
                 self.assertIs(read.call_args.kwargs["account"], account)
+                rank_lookup.assert_called_once_with("test-puuid", "EUW1")
             finally:
                 http.shutdown()
                 worker.join()
