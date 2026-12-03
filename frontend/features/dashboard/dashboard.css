@@ -39,12 +39,12 @@ h1 span{color:var(--gold)}
   to{offset-distance:calc(var(--orbit-start) + 100%)}
 }
 @keyframes hero-glow{
-  0%,100%{color:#bb9d68}
-  50%{color:#9e8558}
+  0%,100%{color:#9e8558}
+  50%{color:#bb9d68}
 }
 @keyframes hero-halo{
-  0%,100%{opacity:1}
-  50%{opacity:0}
+  0%,100%{opacity:0}
+  50%{opacity:1}
 }
 .notice{margin-top:20px;border:1px solid #4a4967;border-radius:8px;background:#28233c;color:#d9d3f2;padding:13px 16px;font-size:12px;line-height:1.7}
 .notice.error{border-color:#824855;background:#2a1b26;color:#ffd3de}
