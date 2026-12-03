@@ -99,7 +99,8 @@ h1 span{color:var(--gold)}
 .setup-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
 .setup-actions .setup-primary{background:var(--gold);border-color:var(--gold);color:#17130d}
 .setup-actions .setup-primary:hover:not(:disabled){background:#f3d9a6;border-color:#f3d9a6}
-#setup-status{margin:16px 0 0;color:#b8c5d8;font-size:13px;line-height:1.5}
+.account-setup .setup-actions{align-items:center}
+#setup-status{flex:1 1 200px;margin:0 auto 0 0;color:#b8c5d8;font-size:13px;line-height:1.5}
 #setup-status.setup-error{color:#ff8798}
 .hero:has(~ .account-setup:not([hidden])) .hero-actions .notice.success{display:none}
 @media(max-width:480px){.setup-fields{grid-template-columns:1fr}}

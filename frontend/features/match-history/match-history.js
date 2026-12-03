@@ -182,13 +182,16 @@ export function createMatchHistory({
     return index * 4 + (index < 7 ? 4 - number : 0);
   }
 
+  const dateSortColumn = [byId('played-sort'), 'Played', match => match.timestamp ?? null];
+  const defaultHistorySort = { column: dateSortColumn, direction: 1 };
   const historySortColumns = [
     [supportSortButton, 'Support Impact', match => state.supportScores.get(match)],
     [lobbyRankSortButton, 'Lobby Rank', lobbyRankSortValue],
+    dateSortColumn,
   ];
 
   function sortHistoryMatches(matches) {
-    const { column, direction } = historySort ?? {};
+    const { column, direction } = historySort ?? defaultHistorySort;
     if (column) {
       const [, , value] = column;
       matches.sort((a, b) => {
@@ -203,19 +206,22 @@ export function createMatchHistory({
   }
 
   function applyHistorySort() {
-    const { column, direction } = historySort ?? {};
+    const { column, direction } = historySort ?? defaultHistorySort;
     for (const entry of historySortColumns) {
       const [button, label] = entry;
       const order = entry === column ? direction : 0;
       button.firstElementChild.textContent = order === 1 ? '\u2193' : order === -1 ? '\u2191' : '\u2195';
-      button.setAttribute('aria-label', order === 1 ? `${label} sorted highest first. Sort lowest first`
+      button.setAttribute('aria-label', entry === dateSortColumn
+        ? `Sort by date, ${order === 1 ? 'oldest' : 'newest'} first`
+        : order === 1 ? `${label} sorted highest first. Sort lowest first`
         : order === -1 ? `${label} sorted lowest first. Restore match order` : `Sort ${label} highest first`);
     }
   }
 
   for (const column of historySortColumns) {
     column[0].addEventListener('click', () => {
-      const previous = historySort?.column === column ? historySort.direction : 0;
+      const current = historySort ?? defaultHistorySort;
+      const previous = current.column === column ? current.direction : 0;
       historySort = previous === -1 ? null : { column, direction: previous === 1 ? -1 : 1 };
       applyHistorySort();
       historyPage = 0;

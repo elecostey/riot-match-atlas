@@ -73,8 +73,7 @@
         <h2 id="setup-heading">Import your Senna matches</h2>
         <p class="setup-description">
           Import this season’s Ranked Solo/Duo games played as Senna support.<br />
-          The first import may take a while and only runs once per Riot account.<br />
-          After that, Update checks for new matches.
+          The first import may take a while. Once it starts, you can close this page and check back later.
         </p>
         <form id="setup-form">
           <fieldset id="setup-account-fields" class="setup-fields" aria-label="Riot account">
@@ -82,11 +81,11 @@
             <label>Server <select id="setup-platform"></select></label>
           </fieldset>
           <div class="setup-actions">
+            <p id="setup-status" role="status" aria-live="polite" hidden></p>
             <button id="cancel-account" class="secondary-btn" type="button" hidden>Cancel</button>
             <button id="setup-submit" class="secondary-btn setup-primary" type="submit">Import matches</button>
           </div>
         </form>
-        <p id="setup-status" role="status" aria-live="polite" hidden></p>
       </section>
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
         <div class="results-title-row">
@@ -246,7 +245,7 @@
           </div>
           <div class="combination-filter-toolbar" id="active-history-filters" role="group" aria-label="Active match filters" hidden></div>
           <div class="table-scroller">
-            <div class="history-cols"><span>RESULT / BUILD</span><span>PERFORMANCE</span><span>MATCHUP</span><button id="support-sort" class="history-sort" type="button" >Support Impact <span aria-hidden="true">&#8597;</span></button><button id="lobby-rank-sort" class="history-sort" type="button" aria-label="Sort Lobby Rank highest first">Lobby Rank <span aria-hidden="true">&#8597;</span></button><span>PLAYED</span></div>
+            <div class="history-cols"><span>RESULT / BUILD</span><span>PERFORMANCE</span><span>MATCHUP</span><button id="support-sort" class="history-sort" type="button" >Support Impact <span aria-hidden="true">&#8597;</span></button><button id="lobby-rank-sort" class="history-sort" type="button" aria-label="Sort Lobby Rank highest first">Lobby Rank <span aria-hidden="true">&#8597;</span></button><button id="played-sort" class="history-sort" type="button" aria-label="Sort by date, oldest first">Played <span aria-hidden="true">&#8595;</span></button></div>
             <div id="match-list" class="match-list"></div>
           </div>
           <div id="empty-state" class="empty-state" hidden>No saved Senna support matches this season. If this is your first run, use python sync_matches.py backfill.</div>

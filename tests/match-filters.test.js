@@ -100,6 +100,7 @@ function match(matchId, importedLobbyRank, win, opener, boots, support, keystone
     matchId, importedLobbyRank, win, opposingSupport, items, itemNames: items.map(id => names[id]),
     completedItemPurchases: core.map(id => ({ id, name: names[id] })),
     gameVersion: '16.23.1', kills: 1, deaths: 2, assists: 9, duration: 1500, champion: 'Senna',
+    timestamp: Date.UTC(2026, 0, 27 - matchId.charCodeAt(0) + 97),
     perks: {
       styles: [
         { description: 'primaryStyle', style: 8200, selections: selections([keystone, 8226, 8210, 8237]) },
@@ -211,13 +212,17 @@ async function run() {
   rank.append(new Option('All Ranks', ''), new Option('Master+', 'master+'), new Option('Diamond+', 'diamond+'));
   element('victory-filter').checked = true;
   element('defeat-filter').checked = true;
-  for (const id of ['lobby-rank-sort', 'support-sort']) element(id).append(new Element());
+  for (const id of ['lobby-rank-sort', 'support-sort', 'played-sort']) element(id).append(new Element());
   element('draft-advisor').open = true;
   const draftTab = element('draft-advisor-tab');
   draftTab.parentElement = new Element();
   element('recall-situation').value = 'draft';
   const location = new URL('http://localhost/draft?draftAllies=Shen,,,Corki&draftEnemies=,JarvanIV');
-  const history = { replaceState(_state, _title, url) { location.href = url.href; } };
+  const replacedUrls = [];
+  const history = { replaceState(_state, _title, url) {
+    replacedUrls.push(url.href);
+    location.href = url.href;
+  } };
   Object.assign(globalThis, { document, Option, fetch: fetchFixture, location, history });
   await loadPage('draft.html');
   assert.ok(requests.some(url => url.endsWith('/realms/euw.json')));
@@ -251,6 +256,10 @@ async function run() {
   await loadPage('index.html');
   assert.ok(requests.includes('/api/matches?all=1'));
   assert.ok(requests.every(url => !url.endsWith('/realms/euw.json')));
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
+  element('played-sort').fire('click');
+  expectHistory('i', 'h', 'g', 'f', 'e', 'd', 'c', 'b', 'a');
+  element('played-sort').fire('click');
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
   element('keystones').fire('click');
   assert.equal(element('secondary-performance-heading').textContent, 'Keystone performance');
@@ -359,6 +368,34 @@ async function run() {
   accountPicker.value = 'second';
   accountPicker.fire('change');
   assert.equal(location.searchParams.get('account'), 'second');
+  element('add-account').fire('click');
+  const importStatus = {
+    ...accountSetup, accountId: 'third', ready: false, phase: 'importing',
+    checked: 6, saved: 0,
+  };
+  globalThis.fetch = async url => {
+    if (url === '/api/setup' || url === '/api/setup?account=third') {
+      return { ok: true, json: async () => importStatus };
+    }
+    return fetchFixture(url);
+  };
+  const originalSetTimeout = globalThis.setTimeout;
+  let pollImport;
+  globalThis.setTimeout = callback => { pollImport = callback; };
+  try {
+    element('setup-form').fire('submit');
+    await flushUpdates();
+    assert.equal(new URL(replacedUrls.at(-1)).searchParams.get('account'), 'third');
+    assert.equal(element('account-setup').hidden, false);
+    assert.equal(element('setup-account-fields').disabled, true);
+    assert.match(element('setup-status').textContent, /6 ranked games checked/);
+    importStatus.checked = 7;
+    await pollImport();
+    assert.match(element('setup-status').textContent, /7 ranked games checked/);
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.fetch = fetchFixture;
+  }
   console.log('Match filter regression checks passed.');
 }
 

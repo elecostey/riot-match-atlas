@@ -64,9 +64,10 @@ export function initializeDashboard() {
     signInLink.textContent = 'Sign in';
     navigation.replaceChildren(signInLink);
   }
-  const accountId = pageUrl.searchParams.get('account') || 'default';
-  const accountQuery = accountId === 'default' ? '' : `account=${encodeURIComponent(accountId)}`;
-  const scopedUrl = url => accountQuery ? `${url}${url.includes('?') ? '&' : '?'}${accountQuery}` : url;
+  let accountId = pageUrl.searchParams.get('account') || 'default';
+  const scopedUrl = url => accountId === 'default'
+    ? url
+    : `${url}${url.includes('?') ? '&' : '?'}account=${encodeURIComponent(accountId)}`;
   let currentSetup;
   let adding = false;
   let lookedUpName = false;
@@ -203,8 +204,19 @@ export function initializeDashboard() {
       });
       const status = await response.json();
       if (!response.ok) throw new Error(status.error);
-      if (status.accountId !== accountId) switchAccount(status.accountId);
-      else if (status.ready) await load();
+      if (status.accountId !== accountId) {
+        accountId = status.accountId;
+        if (accountId === 'default') pageUrl.searchParams.delete('account');
+        else pageUrl.searchParams.set('account', accountId);
+        history.replaceState(history.state, '', pageUrl);
+        clearTimeout(updatePoll);
+        state.updating = false;
+        state.complete = false;
+        lookedUpName = false;
+        Object.assign(filters, createMatchFilterState());
+      }
+      adding = false;
+      if (status.ready) await load();
       else showSetup(status);
     } catch (error) {
       setupStatus.textContent = error.message || 'Could not start the import.';
