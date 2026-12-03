@@ -1,56 +1,25 @@
-.hero{min-height:326px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;padding:42px 0 28px}
+.hero{min-height:354px;display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;padding:42px 0 28px}
+.hero::before{
+  content:"";
+  position:absolute;
+  inset:0 6% 0 -3%;
+  z-index:-1;
+  pointer-events:none;
+  transform:translate(12%, 5%) rotate(-1deg);
+  background:center 46% / 100% auto no-repeat url('/hero-relic-cannon.png?v=luminous');
+  opacity:.50;
+  mask-image:
+    linear-gradient(to right, transparent, #000 5%, #000 85%, transparent 95%),
+    radial-gradient(ellipse 42% 60% at 19% 84%,#0005 18%,#000 100%);
+  mask-composite:intersect;
+}
 .hero>div:first-child{position:relative;z-index:2}
 .eyebrow{font-size:10px;color:var(--gold);letter-spacing:.22em;font-weight:700;display:flex;align-items:center;gap:12px}
 .eyebrow-line{height:1px;width:24px;background:var(--gold)}
 h1{font-weight:700;font-size:clamp(35px,5vw,58px);letter-spacing:-.05em;line-height:1.09;margin-top:17px}
 h1 span{color:var(--gold)}
-.hero p{color:var(--muted);max-width:515px;line-height:1.75;font-size:14px;margin-top:18px}
-.hero-art{position:absolute;right:58px;top:50%;width:320px;height:290px;transform:translateY(-50%);pointer-events:none;isolation:isolate}
-
-/* Shared orbit containers */
-.hero-orbits,.hero-orbits-front{
-  position:absolute;
-  inset:0;
-  mask:none;
-  clip-path:none;
-}
-
-/* Layer 1: ambient halo */
-.hero-art::before{z-index:0}
-
-/* Layer 2: rear orbit halves, behind the transparent SVG */
-.hero-orbits{z-index:1}
-
-/* Layer 3: diamond; its transparent gaps reveal the rear orbits */
-.hero-diamond{position:absolute;inset:0;width:100%;height:100%;z-index:2}
-
-/* Layer 4: front orbit halves, above the diamond */
-.hero-orbits-front{z-index:3}
-.hero-orbits-front .orbit{clip-path:inset(50% -12px -12px -12px)}
-
-.orbit{border:1px solid;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--orbit-tilt));border-radius:50%}
-.orbit-outer{width:340px;height:170px;--orbit-tilt:30deg;border-color:#b6cbd82e}
-.orbit-inner{width:290px;height:52px;--orbit-tilt:-26deg;border-color:#a1b4ad40}
-.orbit-point{position:absolute;top:0;left:0;width:7px;height:7px;background:#fff2dc;border-radius:50%;box-shadow:0 0 10px #fff2dc66;offset-path:ellipse(50% 50% at 50% 50%);offset-distance:var(--orbit-start)}
-.point-a{--orbit-start:52%;--orbit-duration:56s;opacity:.95}
-.point-b{--orbit-start:12%;--orbit-duration:38s;opacity:.75}
-@media(prefers-reduced-motion:no-preference){
-  .orbit-point{animation:hero-orbit var(--orbit-duration) linear infinite}
-  .hero-art::before{
-    content:"";
-    position:absolute;
-    inset:0;
-    background:radial-gradient(circle at center,#d6b67c22,transparent 83px);
-    animation:hero-halo 8s ease-in-out infinite;
-  }
-}
-@keyframes hero-orbit{
-  to{offset-distance:calc(var(--orbit-start) + 100%)}
-}
-@keyframes hero-halo{
-  0%,100%{opacity:0}
-  50%{opacity:1}
-}
+.hero h1{font-size:clamp(35px,4.5vw,52px)}
+.hero p{color:var(--muted);max-width:500px;line-height:1.75;font-size:14px;margin-top:18px}
 .notice{margin-top:20px;border:1px solid #4a4967;border-radius:8px;background:#28233c;color:#d9d3f2;padding:13px 16px;font-size:12px;line-height:1.7}
 .notice.error{border-color:#824855;background:#2a1b26;color:#ffd3de}
 .notice.success{border-color:#356359;background:#152c2b;color:#b6e9df}
@@ -64,13 +33,20 @@ h1 span{color:var(--gold)}
 .stat-label{font-size:10px;letter-spacing:.12em;color:#a1aec2;font-weight:700}
 .stat-value{font-family:'Space Grotesk',sans-serif;font-size:35px;letter-spacing:-.04em;font-weight:700;color:#f3f3f6;margin:14px 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:950px){
-  .hero-art{right:-45px;opacity:.38}
+  .hero::before{background-size:max(108%,810px) auto}
   .hero>div:first-child{z-index:2}
   .stat-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:630px){
   .hero{min-height:252px;padding:35px 0 18px}
-  .hero-art{right:-155px;transform:translateY(-50%) scale(.75);opacity:.22}
+  .hero::before{
+    inset:0;
+    background-position:60% 46%;
+    background-size:680px auto;
+    mask-image:
+      linear-gradient(to right,transparent,#000 5%,#000 77%,transparent 85%),
+      radial-gradient(ellipse 56% 60% at 19% 84%,#0005 18%,#000 100%);
+  }
   .hero p{max-width:345px}
   .results-title-row{align-items:flex-start}
   .results-title-row h2{font-size:20px}

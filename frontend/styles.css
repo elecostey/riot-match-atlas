@@ -1,16 +1,16 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 :root{color-scheme:dark;--bg:#0a0d15;--panel:#111622;--panel2:#151c2a;--line:#2a3243;--text:#f2f4f8;--muted:#8d98af;--gold:#e6c58a;--green:#72ddbe;--red:#f1869c;font-family:'DM Sans',system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box}
-html{scrollbar-gutter:stable both-edges}
-body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;position:relative}
 button,input,select{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.45;cursor:not-allowed}
 [hidden]{display:none!important}
 .page-glows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .page-glow{position:absolute;pointer-events:none;border-radius:50%;filter:blur(85px);opacity:.15;z-index:0}
-.page-glow-one{width:560px;height:560px;right:-240px;top:-220px;background:var(--gold)}
-.page-glow-two{width:420px;height:420px;left:-280px;top:340px;background:#6861be;opacity:.1}
+.page-glow-one{width:560px;height:560px;left:-240px;top:-220px;background:var(--gold);filter: blur(105px);}
+.page-glow-two{width:420px;height:420px;right:-280px;top:340px;background:#6861be;opacity:.1}
 .shell{width:min(1160px,calc(100% - 64px));margin:0 auto;position:relative;z-index:1}
 .topbar{height:96px;display:flex;align-items:center;gap:40px;border-bottom:1px solid #222b3b}
 .topbar>.brand{flex:none}

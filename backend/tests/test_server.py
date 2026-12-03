@@ -114,6 +114,7 @@ class TestHTTP(unittest.TestCase):
                                     ("/shared/league-ui.css", b".rune-icon"),
                                     ("/shared/site-header.js", b"function createSiteHeader"),
                                     ("/shared/site-header.css", b".site-header-account"),
+                                    ("/hero-relic-cannon.png", b"\x89PNG\r\n\x1a\n"),
                                     ("/features/dashboard/dashboard.js", b"/api/matches"),
                                     ("/features/dashboard/dashboard.css", b".rank-card"),
                                     ("/features/dashboard/overview.js", b"/api/rank"),
