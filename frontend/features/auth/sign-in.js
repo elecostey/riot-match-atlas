@@ -61,10 +61,11 @@ let modeVersion = 0;
 
 function showMode() {
   const version = ++modeVersion;
-  const mode = new URL(location.href).searchParams.get('mode');
+  const url = new URL(location.href);
+  const mode = url.pathname === '/sign-up' ? 'sign-up' : url.searchParams.get('mode');
   const isEmailMode = emailEnabled && Object.hasOwn(emailModes, mode);
   const isSignup = isEmailMode && mode === 'sign-up';
-  const isLanding = !mode;
+  const isLanding = url.pathname === '/';
   const isSignIn = !isLanding && !isEmailMode;
   welcome.hidden = !isLanding;
   card.hidden = isLanding;

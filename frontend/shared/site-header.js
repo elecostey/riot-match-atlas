@@ -248,7 +248,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
         method: 'POST', headers: { 'X-Match-Atlas': 'auth' },
       });
       if (!response.ok) throw new Error();
-      location.replace('/sign-in');
+      location.replace('/');
     } catch {
       error.textContent = 'Could not sign out. Try again.';
       error.hidden = false;

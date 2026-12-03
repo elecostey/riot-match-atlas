@@ -35,18 +35,20 @@ class TestAccountEmail(unittest.TestCase):
             worker.start()
             try:
                 with closing(HTTPConnection("127.0.0.1", http.server_port, timeout=5)) as connection:
-                    connection.request("GET", "/sign-in")
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, 200)
-                    page = response.read().decode()
+                    for path in ("/", "/sign-in", "/sign-up"):
+                        connection.request("GET", path)
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        page = response.read().decode()
+                        self.assertIn('id="welcome-content"', page)
                     for asset in ("senna-portrait.png", "signup-mist.png"):
                         connection.request("GET", f"/features/auth/{asset}")
                         response = connection.getresponse()
                         self.assertEqual(response.status, 200)
                         self.assertEqual(response.getheader("Content-Type"), "image/png")
                         self.assertTrue(response.read().startswith(b"\x89PNG\r\n\x1a\n"))
-                for href in ("/featured/sindrelolpro2345", "/featured/divine", "/sign-in?mode=sign-in",
-                             "/sign-in?mode=sign-up", "/sign-in?mode=reset"):
+                for href in ("/featured/sindrelolpro2345", "/featured/divine", "/sign-in",
+                             "/sign-up", "/sign-in?mode=reset"):
                     self.assertIn(f'href="{href}"', page)
                 self.assertIn('data-email-options="on"', page)
                 self.assertNotIn("<select", page)
@@ -159,7 +161,9 @@ class TestAuthenticatedDashboard(unittest.TestCase):
                         conn.request(method, path, None if body is None else json.dumps(body), headers)
                         response = conn.getresponse()
                         data = response.read()
-                        return response.status, response.headers, json.loads(data) if data else {}
+                        if data and response.headers.get_content_type() == "application/json":
+                            data = json.loads(data)
+                        return response.status, response.headers, data or {}
                     finally:
                         conn.close()
 
@@ -171,7 +175,8 @@ class TestAuthenticatedDashboard(unittest.TestCase):
                     return headers["Set-Cookie"].split(";", 1)[0]
 
                 try:
-                    self.assertEqual(request("GET", "/")[0], 303)
+                    self.assertEqual(request("GET", "/")[0], 200)
+                    self.assertEqual(request("GET", "/account")[0], 303)
                     self.assertEqual(request("GET", "/api/matches")[0], 401)
                     self.assertEqual(request("POST", "/api/sign-in", body={})[0], 403)
                     self.assertEqual(request("POST", "/api/sign-in", action="auth",

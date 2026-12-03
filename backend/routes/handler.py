@@ -29,6 +29,7 @@ STATIC_FILES = {
     "/featured/divine": ("index.html", "text/html; charset=utf-8"),
     "/featured/sindrelolpro2345": ("index.html", "text/html; charset=utf-8"),
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
+    "/sign-up": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
     "/features/auth/senna-portrait.png": ("features/auth/senna-portrait.png", "image/png"),
     "/features/auth/signup-mist.png": ("features/auth/signup-mist.png", "image/png"),
@@ -137,7 +138,11 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 return
             if url.path == "/account" and not config.AUTH_ENABLED:
                 raise ApiError(404, "Page not found.")
-            if config.AUTH_ENABLED and url.path in ("/", "/draft", "/account") and not sessions.session_user(self.session_token()):
+            protected_page = config.AUTH_ENABLED and url.path in ("/", "/draft", "/account")
+            guest = protected_page and not sessions.session_user(self.session_token())
+            draft_link = {"draftAllies", "draftEnemies"} & query.keys()
+            guest_home = guest and url.path == "/" and not draft_link
+            if guest and not guest_home:
                 self.send_response(303)
                 self.send_header("Location", "/sign-in")
                 self.send_header("Cache-Control", "no-store")
@@ -151,9 +156,7 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                     raise ApiError(404, "Page not found.")
                 self.send_json(200, sessions.account_info(owner))
                 return
-            if url.path == "/" and {"draftAllies", "draftEnemies"} & parse_qs(
-                url.query, keep_blank_values=True
-            ).keys():
+            if url.path == "/" and draft_link:
                 self.send_response(302)
                 self.send_header("Location", f"/draft?{url.query}")
                 self.send_header("Content-Length", "0")
@@ -164,14 +167,15 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 return
             if url.path not in STATIC_FILES:
                 raise ApiError(404, "Page not found.")
-            file_name, content_type = STATIC_FILES[url.path]
+            page_path = "/sign-in" if guest_home else url.path
+            file_name, content_type = STATIC_FILES[page_path]
             body = (FRONTEND / file_name).read_bytes()
-            if url.path in ("/", "/draft", "/account"):
+            if page_path in ("/", "/draft", "/account"):
                 pages = (FRONTEND / "draft.html").read_bytes()
                 if config.AUTH_ENABLED:
                     pages += (FRONTEND / "features/account/account.html").read_bytes()
                 body = body.replace(b"<!-- routed-pages -->", pages, 1)
-            if url.path == "/sign-in" and config.AUTH_ENABLED and config.SIGN_UP_ENABLED:
+            if page_path in ("/sign-in", "/sign-up") and config.AUTH_ENABLED and config.SIGN_UP_ENABLED:
                 body = body.replace(b'data-email-options="off"', b'data-email-options="on"', 1)
             self.send_response(200)
             self.send_header("Content-Type", content_type)
