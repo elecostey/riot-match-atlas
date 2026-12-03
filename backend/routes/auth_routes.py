@@ -17,6 +17,7 @@ def handle_post(request, path):
         if request.headers.get("X-Match-Atlas") != "auth":
             raise ApiError(403, "Use the Senna Lab sign-in form.")
         token = request.session_token()
+        persistent = True
         if path in ("/api/account/unfollow", "/api/account/password"):
             owner, _ = request.account_context(None)
             body = request.read_json()
@@ -31,6 +32,7 @@ def handle_post(request, path):
             return
         if path == "/api/sign-in":
             body = request.read_json()
+            persistent = body.get("keepSignedIn") is not False
             token = sessions.sign_in(body.get("username"), body.get("password"), token)
         elif path == "/api/sign-out":
             sessions.sign_out(token)
@@ -46,7 +48,7 @@ def handle_post(request, path):
                 email_challenges.request_link(body.get("email"), action)
             request.send_json(200, {"ok": True})
             return
-        request.send_json(200, {"ok": True}, cookie=sessions.session_cookie(token))
+        request.send_json(200, {"ok": True}, cookie=sessions.session_cookie(token, persistent=persistent))
     except ApiError as exc:
         request.send_json(exc.status, {"error": str(exc)})
     except StorageError:

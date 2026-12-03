@@ -19,7 +19,8 @@ form.addEventListener('submit', async event => {
   submit.disabled = true;
   error.hidden = true;
   try {
-    await postAccountAction('sign-in', Object.fromEntries(new FormData(form)));
+    const data = Object.fromEntries(new FormData(form));
+    await postAccountAction('sign-in', { ...data, keepSignedIn: form.elements.keepSignedIn.checked });
     location.replace('/');
   } catch (failure) {
     error.textContent = failure.message || 'Could not sign in.';
@@ -64,13 +65,14 @@ function showMode() {
   const isEmailMode = emailEnabled && Object.hasOwn(emailModes, mode);
   const isSignup = isEmailMode && mode === 'sign-up';
   const isLanding = !mode;
+  const isSignIn = !isLanding && !isEmailMode;
   welcome.hidden = !isLanding;
   card.hidden = isLanding;
-  card.classList.toggle('auth-signup', isSignup);
-  signupBenefits.hidden = !isSignup;
+  card.classList.toggle('auth-split', isSignup || isSignIn);
+  signupBenefits.hidden = !(isSignup || isSignIn);
   signupDescription.hidden = !isSignup;
   signupSignIn.hidden = !isSignup;
-  nav.hidden = !emailEnabled || isSignup;
+  nav.hidden = !isEmailMode || isSignup;
   linkForm.querySelector('button').textContent = isSignup ? 'Send activation link' : 'Send link';
   form.hidden = isEmailMode;
   signInDescription.hidden = isEmailMode;

@@ -1,4 +1,4 @@
-﻿.welcome-topbar {
+.welcome-topbar {
   gap: 24px;
 }
 
@@ -262,7 +262,7 @@ body:has(.auth-card[data-email-options="off"]) [data-email-option] {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.auth-card.auth-signup {
+.auth-card.auth-split {
   display: grid;
   overflow: hidden;
   grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
@@ -350,24 +350,24 @@ body:has(.auth-card[data-email-options="off"]) [data-email-option] {
     20px 0 currentColor, 20px -7px currentColor, 20px -14px currentColor;
 }
 
-.auth-signup .auth-form-content {
+.auth-split .auth-form-content {
   padding: 22px clamp(22px, 3.5vw, 50px) 30px;
 }
 
-.auth-signup h2 {
+.auth-split h2 {
   font-size: clamp(24px, 3vw, 30px);
 }
 
-.auth-signup .setup-fields input {
+.auth-split .setup-fields input {
   background: linear-gradient(130deg, #202a3b, #1a2333);
   border-color: #53647b;
 }
 
-.auth-signup .setup-actions {
+.auth-split .setup-actions {
   margin-top: 26px;
 }
 
-.auth-signup .setup-primary {
+.auth-split .setup-primary {
   width: 100%;
   min-height: 47px;
   font-size: 16px;
@@ -386,12 +386,84 @@ body:has(.auth-card[data-email-options="off"]) [data-email-option] {
   font-weight: 700;
 }
 
+#sign-in-form .setup-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  #sign-in-form .setup-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sign-in-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+  color: #a7b5ca;
+  font-size: 13px;
+}
+
+.sign-in-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sign-in-options input {
+  margin: 0;
+  accent-color: var(--gold);
+}
+
+.sign-in-options a,
+.sign-in-create a {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.sign-in-options a {
+  text-decoration: none;
+}
+
+.sign-in-options a:hover {
+  text-decoration: underline;
+}
+
+.sign-in-create {
+  display: grid;
+  gap: 12px;
+  margin-top: 19px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.sign-in-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #a7b5ca;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sign-in-divider::before,
+.sign-in-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #39465a;
+}
+
 @media (max-width: 720px) {
-  .auth-card.auth-signup {
+  .auth-card.auth-split {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .auth-signup .auth-form-content {
+  .auth-split .auth-form-content {
     grid-row: 1;
   }
 

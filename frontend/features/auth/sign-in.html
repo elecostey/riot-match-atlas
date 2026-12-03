@@ -88,17 +88,25 @@
           </ul>
           <div class="auth-form-content">
           <h2 id="sign-in-heading" tabindex="-1">Sign in to Senna Lab</h2>
-          <p id="sign-in-description" class="setup-description">Import your ranked Senna support matches, compare builds and runes, and plan your next draft.</p>
+          <p id="sign-in-description" class="setup-description">Continue to analyze your games, compare builds, and plan your next draft.</p>
           <p id="signup-description" class="setup-description" hidden>Get started with a quick, secure setup. We’ll send an activation link to your email so you can create your account.</p>
           <form id="sign-in-form" method="post" action="/api/sign-in">
             <div class="setup-fields">
-              <label>Email or username <input name="username" autocomplete="username" maxlength="254" required /></label>
+              <label>Email <input name="username" autocomplete="username" maxlength="254" required /></label>
               <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required /></label>
+            </div>
+            <div class="sign-in-options">
+              <label><input name="keepSignedIn" type="checkbox" /> Keep me signed in</label>
+              <a href="/sign-in?mode=reset" data-email-option>Forgot password?</a>
             </div>
             <div class="setup-actions">
               <button class="secondary-btn setup-primary" type="submit">Sign in</button>
             </div>
             <p id="sign-in-error" role="alert" hidden></p>
+            <div class="sign-in-create" data-email-option>
+              <span class="sign-in-divider">OR</span>
+              <a href="/sign-in?mode=sign-up">Create account</a>
+            </div>
           </form>
           <form id="email-link-form" method="post" hidden>
             <div class="setup-fields">

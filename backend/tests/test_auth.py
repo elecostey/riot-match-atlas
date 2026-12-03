@@ -21,6 +21,13 @@ from backend.features.matches import account_registry, repository, sync, imports
 
 
 class TestAccountEmail(unittest.TestCase):
+    def test_keep_signed_in_controls_cookie_persistence(self):
+        self.assertIn(f"Max-Age={auth.SESSION_SECONDS}", auth.session_cookie("token"))
+        session_cookie = auth.session_cookie("token", persistent=False)
+        self.assertNotIn("Max-Age", session_cookie)
+        self.assertIn("HttpOnly; SameSite=Lax", session_cookie)
+        self.assertIn("Max-Age=0", auth.session_cookie(None, persistent=False))
+
     def test_signed_out_page_links_to_featured_players_and_account_forms(self):
         with patch.multiple(config, AUTH_ENABLED=True, SIGN_UP_ENABLED=True), \
              ThreadingHTTPServer(("127.0.0.1", 0), server.MatchAtlasHandler) as http:

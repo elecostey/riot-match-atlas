@@ -190,10 +190,12 @@ def sign_out(token):
             database.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(token),))
 
 
-def session_cookie(token):
+def session_cookie(token, *, persistent=True):
     secure = "; Secure" if config.AUTH_SECURE_COOKIE else ""
-    max_age = SESSION_SECONDS if token else 0
-    return f"{COOKIE_NAME}={token or ''}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"
+    expiry = f"; Max-Age={SESSION_SECONDS}" if persistent else ""
+    if not token:
+        expiry = "; Max-Age=0"
+    return f"{COOKIE_NAME}={token or ''}; Path=/{expiry}; HttpOnly; SameSite=Lax{secure}"
 
 
 def select_account(owner, requested):
