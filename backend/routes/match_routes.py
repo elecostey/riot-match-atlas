@@ -51,6 +51,14 @@ def get_saved_matches(query: dict[str, list[str]]) -> dict:
 
 
 def handle_get(request, path, query, owner, account_id):
+    if path == "/api/profile-icon":
+        if account_id is None:
+            raise ApiError(404, "Account not found.")
+        account = imports.get_account(account_id)
+        request.send_json(200, {
+            "profileIconId": riot_client.get_profile_icon(account.puuid, account.platform),
+        })
+        return
     if path == "/api/rank":
         if account_id is None:
             raise ApiError(404, "Account not found.")

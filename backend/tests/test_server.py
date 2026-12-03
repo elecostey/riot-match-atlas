@@ -103,6 +103,25 @@ class TestHTTP(unittest.TestCase):
             select.assert_called_once_with("owner", "second")
             start.assert_called_once_with("second", owner="owner")
 
+    def test_profile_icon_uses_only_the_followed_account(self):
+        endpoint = "/api/profile-icon?account=second"
+        account = config.MatchAccount("test-puuid", (), "BR1", config.MATCH_DATABASE)
+        with patch.object(config, "AUTH_ENABLED", True), patch.object(
+            sessions, "session_user", return_value=None
+        ), patch.object(riot_client, "get_profile_icon") as get_icon:
+            self.assertEqual(self.request(endpoint)[0], 401)
+            get_icon.assert_not_called()
+        with patch.object(config, "AUTH_ENABLED", True), patch.object(
+            sessions, "session_user", return_value="owner"
+        ), patch.object(sessions, "select_account", return_value="second") as select, patch.object(
+            setup, "get_account", return_value=account
+        ), patch.object(riot_client, "get_profile_icon", return_value=685) as get_icon:
+            status, body, _ = self.request(endpoint)
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body), {"profileIconId": 685})
+            select.assert_called_once_with("owner", "second")
+            get_icon.assert_called_once_with("test-puuid", "BR1")
+
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),
                                     ("/draft", b'<script type="module" src="/app.js"></script>'),

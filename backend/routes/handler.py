@@ -161,7 +161,7 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
-            if url.path in ("/api/rank", "/api/setup", "/api/account-name", "/api/matches"):
+            if url.path in ("/api/rank", "/api/setup", "/api/account-name", "/api/profile-icon", "/api/matches"):
                 match_routes.handle_get(self, url.path, query, owner, account_id)
                 return
             if url.path not in STATIC_FILES:

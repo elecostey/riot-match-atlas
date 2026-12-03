@@ -60,6 +60,7 @@ if (location.pathname.startsWith('/featured/')) {
   const router = createRouter(pages, path => {
     header.setPage(path);
     document.title = titles[path];
+    if (path !== '/') dashboard?.deactivate();
     if (path === '/') {
       if (dashboard) dashboard.activate(dashboardStale);
       else dashboard = initializeDashboard(header);

@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from functools import lru_cache
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -105,3 +106,17 @@ def get_solo_rank(puuid: str | None = None, platform: str = "EUW1") -> dict:
     if not isinstance(tier, str) or not isinstance(division, str) or type(lp) is not int:
         raise ApiError(502, "Riot returned incomplete rank data.")
     return {"ranked": True, "tier": tier, "division": division, "lp": lp}
+
+
+def get_profile_icon(puuid: str, platform: str) -> int | None:
+    if not config.API_KEY or not puuid:
+        return None
+    get_region(platform)
+    return _profile_icon(puuid, platform, int(time.monotonic() // 3600))
+
+
+@lru_cache(maxsize=512)
+def _profile_icon(puuid: str, platform: str, _hour: int) -> int | None:
+    summoner = riot_get(platform.lower(), f"/lol/summoner/v4/summoners/by-puuid/{quote(puuid, safe='')}")
+    icon = summoner.get("profileIconId") if isinstance(summoner, dict) else None
+    return icon if type(icon) is int and icon >= 0 else None

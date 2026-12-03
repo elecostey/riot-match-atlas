@@ -18,6 +18,7 @@ export function initializeDashboard(sharedHeader) {
   const resumeButton = byId('resume-btn');
   const updateButton = byId('update-btn');
   const setupPanel = byId('account-setup');
+  const followDialog = byId('follow-account-dialog');
   const setupForm = byId('setup-form');
   const setupFields = byId('setup-account-fields');
   const setupPlatform = byId('setup-platform');
@@ -58,6 +59,7 @@ export function initializeDashboard(sharedHeader) {
     clearTimeout(updatePoll);
     currentSetup = undefined;
     adding = false;
+    closeFollowDialog();
     lookedUpName = false;
     header.setAddDisabled(true);
     setupPanel.hidden = true;
@@ -98,20 +100,45 @@ export function initializeDashboard(sharedHeader) {
     showSetup(currentSetup);
     byId('setup-riot-id').focus();
   }
-  cancelAccount.addEventListener('click', () => {
+  function cancelFollow() {
+    if (cancelAccount.disabled) return;
     adding = false;
-    showSetup(currentSetup);
+    closeFollowDialog();
+    if (currentSetup) showSetup(currentSetup);
+  }
+  cancelAccount.addEventListener('click', cancelFollow);
+  followDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    cancelFollow();
   });
+  let pressedBackdrop = false;
+  followDialog.addEventListener('pointerdown', event => {
+    pressedBackdrop = event.target === followDialog;
+  });
+  followDialog.addEventListener('click', event => {
+    if (pressedBackdrop && event.target === followDialog) cancelFollow();
+    pressedBackdrop = false;
+  });
+
+  function closeFollowDialog() {
+    // Release the native modal before restoring the inline import form.
+    if (followDialog.open) followDialog.close();
+    if (setupPanel.parentElement === followDialog) followDialog.after(setupPanel);
+  }
 
   function showSetup(status) {
     clearTimeout(setupPoll);
     currentSetup = status;
     renderAccounts(status);
     setupPanel.hidden = status.ready && !adding;
-    results.hidden = !status.ready || adding || (state.loading && !state.complete);
-    updateButton.hidden = !status.ready || adding;
+    results.hidden = !status.ready || (state.loading && !state.complete);
+    updateButton.hidden = !status.ready;
     cancelAccount.hidden = !adding;
     byId('setup-heading').textContent = adding ? 'Add a Riot account' : 'Import your Senna matches';
+    if (adding && !followDialog.open) {
+      followDialog.append(setupPanel);
+      followDialog.showModal();
+    } else if (!adding) closeFollowDialog();
     if (setupPanel.hidden) return;
 
     if (!setupPlatform.childElementCount) {
@@ -198,6 +225,7 @@ export function initializeDashboard(sharedHeader) {
         Object.assign(filters, createMatchFilterState());
       }
       adding = false;
+      closeFollowDialog();
       if (status.ready) await load();
       else showSetup(status);
     } catch (error) {
@@ -383,7 +411,7 @@ export function initializeDashboard(sharedHeader) {
       state.supportScores = scores;
       state.supportComparisons = comparisons;
       state.complete = true;
-      results.hidden = adding;
+      results.hidden = false;
       setNotice(`Loaded ${int(state.matches.length)} matches.`, 'success');
       if (payload.setup?.update) showUpdate(payload.setup);
     } catch (error) {
@@ -426,6 +454,11 @@ export function initializeDashboard(sharedHeader) {
   return {
     switchAccount,
     addAccount,
+    deactivate() {
+      if (!followDialog.open) return;
+      if (cancelAccount.disabled) closeFollowDialog();
+      else cancelFollow();
+    },
     activate(reload = false) {
       pageUrl = new URL(location.href);
       const requested = pageUrl.searchParams.get('account') || 'default';
