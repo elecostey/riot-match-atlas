@@ -262,6 +262,147 @@ body:has(.auth-card[data-email-options="off"]) [data-email-option] {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.auth-card.auth-signup {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  max-width: none;
+  margin-top: 0;
+  padding: 16px 0;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(155deg, #171d28, #101622 74%) padding-box,
+    linear-gradient(#b7945c, #39475b) border-box;
+}
+
+.signup-benefits {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: start;
+  gap: 23px;
+  margin: 0;
+  padding: 20px clamp(22px, 4vw, 65px) 140px;
+  list-style: none;
+  border-inline-end: 1px solid #2e394a;
+}
+
+.signup-benefits::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -26px;
+  height: 152px;
+  z-index: -1;
+  pointer-events: none;
+  background: url('./signup-mist.png?v=2') center bottom / 112% auto no-repeat;
+}
+
+.signup-benefits li {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 30px);
+}
+
+.signup-benefits h3 {
+  font-size: 17px;
+}
+
+.signup-benefits p,
+.signup-sign-in {
+  margin-top: 5px;
+  color: #a7b5ca;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.signup-benefit-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  height: 52px;
+  color: var(--gold);
+  border: 1px solid #6c5739;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #e6c58a16, #e6c58a06);
+}
+
+.signup-benefit-icon .welcome-people {
+  width: 28px;
+}
+
+.signup-layers {
+  width: 22px;
+  height: 13px;
+  border: 2px solid currentColor;
+  transform: translateY(-4px) rotate(30deg) skewX(-30deg);
+  box-shadow: 3px 3px #20232a, 5px 5px currentColor, 7px 7px #20232a, 9px 9px currentColor;
+}
+
+.signup-chart {
+  align-self: end;
+  width: 6px;
+  height: 7px;
+  margin: 0 20px 14px 0;
+  border-radius: 2px 2px 0 0;
+  background: currentColor;
+  box-shadow: 10px 0 currentColor, 10px -6px currentColor,
+    20px 0 currentColor, 20px -7px currentColor, 20px -14px currentColor;
+}
+
+.auth-signup .auth-form-content {
+  padding: 22px clamp(22px, 3.5vw, 50px) 30px;
+}
+
+.auth-signup h2 {
+  font-size: clamp(24px, 3vw, 30px);
+}
+
+.auth-signup .setup-fields input {
+  background: linear-gradient(130deg, #202a3b, #1a2333);
+  border-color: #53647b;
+}
+
+.auth-signup .setup-actions {
+  margin-top: 26px;
+}
+
+.auth-signup .setup-primary {
+  width: 100%;
+  min-height: 47px;
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(115deg, #f1d39a, #d6ad70);
+}
+
+.signup-sign-in {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.signup-sign-in a {
+  margin-inline-start: 4px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .auth-card.auth-signup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-signup .auth-form-content {
+    grid-row: 1;
+  }
+
+  .signup-benefits {
+    border-inline-end: 0;
+    border-top: 1px solid #2e394a;
+    padding-bottom: 110px;
+  }
+
+}
+
 @media (max-width: 630px) {
   .welcome-topbar {
     gap: 6px 12px;

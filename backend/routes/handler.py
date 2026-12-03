@@ -31,6 +31,7 @@ STATIC_FILES = {
     "/sign-in": ("features/auth/sign-in.html", "text/html; charset=utf-8"),
     "/features/auth/sign-in.css": ("features/auth/sign-in.css", "text/css; charset=utf-8"),
     "/features/auth/senna-portrait.png": ("features/auth/senna-portrait.png", "image/png"),
+    "/features/auth/signup-mist.png": ("features/auth/signup-mist.png", "image/png"),
     "/features/auth/sign-in.js": ("features/auth/sign-in.js", "text/javascript; charset=utf-8"),
     "/draft": ("index.html", "text/html; charset=utf-8"),
     "/draft.js": ("draft.js", "text/javascript; charset=utf-8"),
@@ -179,7 +180,7 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
             if config.AUTH_ENABLED and content_type.startswith("text/html"):
                 self.send_header("Cache-Control", "no-store")
             elif url.path in ("/hero-diamond.svg", "/hero-diamond-static.svg", "/hero-relic-cannon.png",
-                              "/features/auth/senna-portrait.png"):
+                              "/features/auth/senna-portrait.png", "/features/auth/signup-mist.png"):
                 self.send_header("Cache-Control", "public, max-age=3600")
             self.end_headers()
             self.wfile.write(body)

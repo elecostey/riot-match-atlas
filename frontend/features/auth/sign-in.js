@@ -46,6 +46,9 @@ const nav = document.getElementById('email-nav');
 const headingElement = document.getElementById('sign-in-heading');
 const signInHeading = headingElement.textContent;
 const signInDescription = document.getElementById('sign-in-description');
+const signupBenefits = document.getElementById('signup-benefits');
+const signupDescription = document.getElementById('signup-description');
+const signupSignIn = document.getElementById('signup-sign-in');
 const linkForm = document.getElementById('email-link-form');
 const passwordForm = document.getElementById('email-password-form');
 const emailError = document.getElementById('email-error');
@@ -59,9 +62,16 @@ function showMode() {
   const version = ++modeVersion;
   const mode = new URL(location.href).searchParams.get('mode');
   const isEmailMode = emailEnabled && Object.hasOwn(emailModes, mode);
+  const isSignup = isEmailMode && mode === 'sign-up';
   const isLanding = !mode;
   welcome.hidden = !isLanding;
   card.hidden = isLanding;
+  card.classList.toggle('auth-signup', isSignup);
+  signupBenefits.hidden = !isSignup;
+  signupDescription.hidden = !isSignup;
+  signupSignIn.hidden = !isSignup;
+  nav.hidden = !emailEnabled || isSignup;
+  linkForm.querySelector('button').textContent = isSignup ? 'Send activation link' : 'Send link';
   form.hidden = isEmailMode;
   signInDescription.hidden = isEmailMode;
   linkForm.hidden = true;
@@ -105,7 +115,6 @@ function showMode() {
 
 showMode();
 if (emailEnabled) {
-  nav.hidden = false;
   nav.addEventListener('click', event => {
     const link = event.target.closest('a');
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

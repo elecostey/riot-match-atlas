@@ -32,11 +32,12 @@ class TestAccountEmail(unittest.TestCase):
                     response = connection.getresponse()
                     self.assertEqual(response.status, 200)
                     page = response.read().decode()
-                    connection.request("GET", "/features/auth/senna-portrait.png")
-                    response = connection.getresponse()
-                    self.assertEqual(response.status, 200)
-                    self.assertEqual(response.getheader("Content-Type"), "image/png")
-                    self.assertTrue(response.read().startswith(b"\x89PNG\r\n\x1a\n"))
+                    for asset in ("senna-portrait.png", "signup-mist.png"):
+                        connection.request("GET", f"/features/auth/{asset}")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 200)
+                        self.assertEqual(response.getheader("Content-Type"), "image/png")
+                        self.assertTrue(response.read().startswith(b"\x89PNG\r\n\x1a\n"))
                 for href in ("/featured/sindrelolpro2345", "/featured/divine", "/sign-in?mode=sign-in",
                              "/sign-in?mode=sign-up", "/sign-in?mode=reset"):
                     self.assertIn(f'href="{href}"', page)

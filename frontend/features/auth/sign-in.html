@@ -72,8 +72,24 @@
         </section>
       </div>
         <section class="panel account-setup auth-card" aria-labelledby="sign-in-heading" hidden data-email-options="off">
+          <ul class="signup-benefits" id="signup-benefits" hidden>
+            <li>
+              <span class="signup-benefit-icon" aria-hidden="true"><span class="signup-chart"></span></span>
+              <div><h3>Unlock personal insights</h3><p>See patterns in your games and find new edges.</p></div>
+            </li>
+            <li>
+              <span class="signup-benefit-icon" aria-hidden="true"><span class="welcome-people"></span></span>
+              <div><h3>Follow favorite Senna players</h3><p>Track their builds, runes and matchups.</p></div>
+            </li>
+            <li>
+              <span class="signup-benefit-icon" aria-hidden="true"><span class="signup-layers"></span></span>
+              <div><h3>Plan your build with Draft Advisor</h3><p>Get Senna item recommendations based on both team compositions.</p></div>
+            </li>
+          </ul>
+          <div class="auth-form-content">
           <h2 id="sign-in-heading" tabindex="-1">Sign in to Senna Lab</h2>
           <p id="sign-in-description" class="setup-description">Import your ranked Senna support matches, compare builds and runes, and plan your next draft.</p>
+          <p id="signup-description" class="setup-description" hidden>Get started with a quick, secure setup. We’ll send an activation link to your email so you can create your account.</p>
           <form id="sign-in-form" method="post" action="/api/sign-in">
             <div class="setup-fields">
               <label>Email or username <input name="username" autocomplete="username" maxlength="254" required /></label>
@@ -103,11 +119,13 @@
           </form>
           <p id="email-status" role="status" hidden></p>
           <p id="email-error" role="alert" hidden></p>
+          <p class="signup-sign-in" id="signup-sign-in" hidden>Already have an account? <a href="/sign-in?mode=sign-in">Sign in</a></p>
           <nav class="page-nav" aria-label="Account options" id="email-nav" hidden>
             <a href="/sign-in?mode=sign-up">Create account</a>
             <a href="/sign-in?mode=reset">Forgot password?</a>
             <a href="/sign-in?mode=sign-in">Sign in</a>
           </nav>
+          </div>
         </section>
     </main>
     <footer class="footer">
