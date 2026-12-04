@@ -31,7 +31,7 @@
 .build-rate-card.match-build--defensive-healer{--build-mist:url('./defensive-healer-mist.png');--build-mist-position:-75px -19px;--build-mist-size:144%}
 .build-rate-card.match-build--healer{--build-mist:url('./healer-mist.png');--build-mist-position:24px -25px;--build-mist-size:138%}
 .build-rate-card.match-build--hybrid-healer{--build-mist:url('./hybrid-healer-mist.png');--build-mist-position:16px -16px;--build-mist-size:130%}
-.build-rate-card.match-build--hybrid{--build-mist:url('./hybrid-mist.png');--build-mist-position:-93px -19px;--build-mist-size:158%}
+.build-rate-card.match-build--hybrid{--build-mist:url('./hybrid-mist.png');--build-mist-position:-93px -24px;--build-mist-size:160%}
 .build-rate-card.match-build--lethality{--build-mist:url('./lethality-mist.png');--build-mist-position:-32px -20px;--build-mist-size:138%}
 .build-rate-card:last-child{scroll-snap-align:end}
 .build-award{position:absolute;top:10px;right:14px;width:30px;height:30px;background:url('./icon-best-build-medal.png') center / contain no-repeat}
