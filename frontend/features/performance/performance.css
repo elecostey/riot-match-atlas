@@ -91,10 +91,7 @@
 #build-item-contains{margin-left:auto;width:clamp(116px,25%,170px);max-width:100%}
 #rune-keystone-filter,#champion-performance-sort{margin-left:auto;max-width:100%;padding:4px 8px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
 #champion-performance-sort{padding-inline:6px}
-.performance-filter select:focus-visible,
-#build-card-sort:focus{outline:none;border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 #build-item-contains input{width:100%;height:100%;min-height:28px;padding:4px 8px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
-#build-item-contains input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #build-item-contains input:not(:focus){text-overflow:ellipsis}
 #build-item-contains [role=listbox]{left:auto;min-width:min(220px,80vw)}
 .core-item-pair{flex-wrap:wrap;gap:5px 8px}
