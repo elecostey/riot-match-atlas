@@ -431,6 +431,7 @@ h1 span{color:var(--gold)}
 }
 .insight-filters .input-wrap .opponent-field::after,
 #lobby-rank-control::after,
+.insight-composition summary::after,
 .insight-extra-filters summary::after {
   content: "";
   width: 7px;
@@ -482,10 +483,96 @@ h1 span{color:var(--gold)}
 .insight-filter-clear::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .insight-filter-clear:hover { background: #e6c58a1a; }
 .insight-filters .input-wrap input.has-selection,
+.insight-composition summary.has-selection,
 .insight-filters .input-wrap select:has(option:checked:not([value=""])) {
   border-color: #d3a860;
   background-color: #30291f;
   box-shadow: inset 0 0 12px #e6c58a24;
+}
+.insight-composition summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 41px;
+  padding: 0 15px 0 10px;
+  border: 1px solid #4a545f;
+  border-radius: 9px;
+  background: #151f2a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.insight-composition summary::-webkit-details-marker { display: none; }
+.insight-composition summary::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  background: url("./insight-composition.png?v=4") center / 26px 26px no-repeat;
+}
+#ally-composition-label::before {
+  background-image: url("./insight-ally-composition.png");
+  background-size: 30px 30px;
+}
+.insight-composition summary::after { margin-left: auto; }
+.insight-composition[open] summary::after { rotate: 225deg; }
+.insight-composition-hint {
+  margin: 10px 12px 0;
+  color: #aeb9ca;
+  font-size: 12px;
+}
+.insight-composition [role=group] {
+  display: grid;
+  grid-template: repeat(5, auto) / repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 4px 8px;
+  padding: 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+.insight-composition [role=group] label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.insight-composition [role=group] label:hover,
+.insight-composition [role=group] label:has(input:checked) { background: #e6c58a14; }
+.insight-composition [role=group] input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1px solid #637083;
+  border-radius: 4px;
+  background: #111827;
+  cursor: pointer;
+}
+.insight-composition [role=group] input:checked {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.insight-composition [role=group] input:checked::after {
+  content: "";
+  width: 4px;
+  height: 7px;
+  border: solid #111827;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.insight-composition [role=group] input:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .insight-composition [role=group] input { appearance: auto; }
+  .insight-composition [role=group] input::after { display: none; }
 }
 .insight-extra-filters summary {
   display: flex;

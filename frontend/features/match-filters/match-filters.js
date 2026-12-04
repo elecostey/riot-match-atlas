@@ -1,9 +1,11 @@
-// Uses the champion and rank filters to decide which games feed the build cards.
+// Uses the champion, enemy composition and rank filters for the build cards.
 // Filters the summary cards and Match History when you pick a build card
 // or click a row in a Performance tab, such as a Full Build, First Item,
 // rune page, keystone, boots, or support item.
 // Victory and Defeat narrow the match list and the summary Support Impact score.
 // Handles searching and selecting options in the dropdowns.
+import { allyCompositionTraits, enemyCompositionTraits } from './team-composition.js';
+
 const championKey = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 const championSearchAliases = { drmundo: 'mundo' };
 
@@ -13,7 +15,11 @@ function createMatchFilterState() {
   return { matchupIds: null, buildType: null, itemKey: null, secondaryKeys: new Map() };
 }
 
-function selectMatchupMatches(matches, championSelections, rank) {
+function selectMatchupMatches(matches, championSelections, rank, compositions = {}) {
+  const compositionFilters = [
+    [compositions.enemy ?? [], enemyCompositionTraits],
+    [compositions.ally ?? [], allyCompositionTraits],
+  ].filter(([selected]) => selected.length);
   const queries = championSelections.map(({ field, selected }) => ({
     field, key: championKey(selected),
   })).filter(query => query.key);
@@ -24,12 +30,17 @@ function selectMatchupMatches(matches, championSelections, rank) {
   const allowedTiers = rank.endsWith('+') ? higherTiers.slice(higherTiers.indexOf(rank.slice(0, -1))) : [rank];
   const matchupMatches = matches.filter(match => {
     if (!matchesChampions(match)) return false;
+    for (const [selected, classify] of compositionFilters) {
+      const traits = classify(match);
+      if (!selected.every(trait => traits.includes(trait))) return false;
+    }
     if (!rank) return true;
     const tier = (match.importedLobbyRank?.trim().split(/\s+/)[0]
       || (!match.lobbyRank?.historical ? match.lobbyRank?.tier : ''))?.toLowerCase();
     return rank === 'platinum-and-below' ? !higherTiers.includes(tier) : allowedTiers.includes(tier);
   });
-  return { matches: matchupMatches, filtered: Boolean(queries.length || rank), hasChampionFilter: Boolean(queries.length) };
+  const hasChampionFilter = Boolean(queries.length || compositionFilters.length);
+  return { matches: matchupMatches, filtered: hasChampionFilter || Boolean(rank), hasChampionFilter };
 }
 
 function selectHistoryMatches(matches, { matchupIds, buildType, performanceRecords, showVictories, showDefeats }) {

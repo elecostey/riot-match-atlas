@@ -154,6 +154,7 @@
                   <button type="button" data-secondary-category="boots" aria-pressed="false">Boots</button>
                   <button type="button" data-secondary-category="support" aria-pressed="false">Support Items</button>
                   <button type="button" data-secondary-category="champions" aria-pressed="false">Champions</button>
+                  <button type="button" data-secondary-category="enemy-composition" aria-pressed="false">Enemy composition</button>
                       </div>
                       <div class="build-carousel-controls performance-tab-arrows" hidden>
                         <button id="rune-tabs-previous" type="button" aria-label="Previous rune tabs" aria-controls="rune-performance-tabs" disabled></button>
@@ -207,6 +208,16 @@
           </section>
           <section class="insight-filters" aria-labelledby="insight-filters-heading">
             <h3 id="insight-filters-heading">More filters</h3>
+            <details class="insight-composition">
+              <summary id="enemy-composition-label">Enemy composition</summary>
+              <p class="insight-composition-hint" id="enemy-composition-hint">Matches must meet every selected trait.</p>
+              <div id="enemy-composition-options" role="group" aria-labelledby="enemy-composition-label" aria-describedby="enemy-composition-hint"></div>
+            </details>
+            <details class="insight-composition">
+              <summary id="ally-composition-label">Ally composition</summary>
+              <p class="insight-composition-hint" id="ally-composition-hint">Matches must meet every selected trait.</p>
+              <div id="ally-composition-options" role="group" aria-labelledby="ally-composition-label" aria-describedby="ally-composition-hint"></div>
+            </details>
               <div id="lobby-rank-control" class="input-wrap">
                 <label for="lobby-rank-filter">Lobby rank</label>
                 <select id="lobby-rank-filter" disabled>

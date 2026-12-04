@@ -406,8 +406,8 @@ export function initializeDashboard(sharedHeader) {
       filters.buildType = null;
     }
     const availableBuildTypes = buildTypes.filter(type => playedBuildTypes.has(type));
-    const { rank, rankLabel, championFilters } = matchHistory;
-    const matchup = selectMatchupMatches(state.matches, championFilters, rank);
+    const { rank, rankLabel, championFilters, compositionSelections } = matchHistory;
+    const matchup = selectMatchupMatches(state.matches, championFilters, rank, compositionSelections);
     filters.matchupIds = matchup.filtered ? new Set(matchup.matches.map(match => match.matchId)) : null;
     performanceView.renderBuildWinRates(matchup.matches, availableBuildTypes, {
       hasChampionFilter: matchup.hasChampionFilter, rankLabel: rank ? rankLabel : '',

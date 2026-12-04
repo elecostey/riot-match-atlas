@@ -10,7 +10,7 @@ import { setRuneIcon } from '../../shared/league-ui.js';
 import { itemCatalogsForMatches } from '../../shared/league-items.js';
 import {
     buildColorClass, buildDescriptions, comparePerformanceWithSupportImpact, coreItemCounts,
-    buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
+    buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, enemyCompositionRecords, averageRecordSupportImpact,
     restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, averageBuildRates,
     buildWinRateRecords,
 } from './performance.js';
@@ -303,6 +303,7 @@ export function createPerformanceView({
 
     currentBuildItems = [];
     currentRuneRecords = buildRuneRecords(matches, state.supportScores);
+    currentRuneRecords['enemy-composition'] = enemyCompositionRecords(matches, state.supportScores);
     for (const category of Object.keys(currentRuneRecords)) {
       if (!findSecondaryRecord(category, filters.secondaryKeys.get(category))) filters.secondaryKeys.delete(category);
     }
@@ -339,17 +340,21 @@ export function createPerformanceView({
     const runes = activeSecondaryCategory === 'runes';
     const keystones = activeSecondaryCategory === 'keystones';
     const champions = activeSecondaryCategory === 'champions';
-    const label = champions ? 'Champion' : keystones ? 'Keystone' : activeSecondaryCategory === 'boots' ? 'Boots' : 'Support Items';
+    const composition = activeSecondaryCategory === 'enemy-composition';
+    const label = composition ? 'Enemy composition' : champions ? 'Champion' : keystones ? 'Keystone'
+      : activeSecondaryCategory === 'boots' ? 'Boots' : 'Support Items';
     for (const button of secondaryCategoryButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.secondaryCategory === activeSecondaryCategory));
     }
-    byId('secondary-performance-heading').textContent = champions ? 'Win rate vs. enemy champions' : runes ? 'Rune page performance'
+    byId('secondary-performance-heading').textContent = composition ? 'Enemy composition performance'
+      : champions ? 'Win rate vs. enemy champions' : runes ? 'Rune page performance'
       : keystones ? 'Keystone performance' : activeSecondaryCategory === 'boots' ? 'Boot performance' : 'Support item performance';
     byId('secondary-performance-column').textContent = runes ? 'Rune page (Keystone + Runes)' : label;
     byId('rune-performance-note').textContent = champions ? 'Compare your results against enemy champions.'
       : selectedBuildRecord() ? 'Results for the selected item row. Change the selection on the left to update.'
       : 'Results across all builds. Select a row on the left to narrow them.';
     byId('rune-performance-filter-label').textContent = champions ? 'Sort by' : 'Keystone';
+    byId('rune-performance-filter-label').hidden = composition;
     updateBuildSortHeaders(runeSortButtons, runeSort);
     byId('build-runes-table').querySelector('[data-build-item-sort="impact"]').parentElement.hidden = champions;
     championPerformanceSort.hidden = !champions;
@@ -374,19 +379,21 @@ export function createPerformanceView({
     const records = sortBuildItemRecords(runes && selectedKeystone
       ? availableRecords.filter(record => keystoneId(record) === selectedKeystone) : availableRecords, runeSort);
     const status = byId('build-runes-empty');
-    const showsItemData = !runes && !keystones && !champions;
+    const showsItemData = !runes && !keystones && !champions && !composition;
     const loading = showsItemData && loadingBuildItems;
     status.hidden = !loading && records.length > 0 && (!showsItemData || !itemDataUnavailable);
     status.textContent = loading ? 'Loading item data...'
       : showsItemData && itemDataUnavailable ? 'Some patch item data is unavailable.'
       : runes && selectedKeystone ? 'No rune pages with the selected keystone.'
       : champions ? 'No enemy champion data for this view.'
+      : composition ? 'No enemy composition data for this view.'
       : selectedBuildRecord() && records.length === 0 ? 'No results for the selected item filter.'
       : runes ? 'No complete rune pages for these matches.'
       : keystones ? 'No keystone data for these matches.' : 'No items in this category.';
     byId('build-runes-table').hidden = records.length === 0;
     const rows = buildStatRows(records, (label, record) => {
       if (champions) label.append(makeChampionPortrait(record.name, record.patch), document.createTextNode(record.name));
+      else if (composition) label.textContent = record.name;
       else if (runes) label.appendChild(makeRuneRow(record.perks, record.patch));
       else if (keystones) {
         const icon = document.createElement('span');

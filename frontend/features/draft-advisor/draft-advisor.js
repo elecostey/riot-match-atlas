@@ -343,18 +343,18 @@ const draftMixedPhysicalShare = {
   Volibear: 0.55, Warwick: 0.4, Yone: 0.7,
 };
 
-function draftDamageEstimate(team) {
-  return estimateDraftDamage(team, team);
+function draftDamageEstimate(team, weightByRole = true) {
+  return estimateDraftDamage(team, team, weightByRole);
 }
 
-function estimateDraftDamage(team, included) {
+function estimateDraftDamage(team, included, weightByRole = true) {
   const roleWeights = [1, 1, 1.15, 1.25, 0.4];
   let physical = 0;
   let total = 0;
   for (const [slot, champion] of team.entries()) {
     if (!included.includes(champion)) continue;
     const traits = draftTeamTraits([champion]);
-    const weight = roleWeights[slot] ?? 1;
+    const weight = weightByRole ? roleWeights[slot] ?? 1 : 1;
     if (!traits.physical && !traits.magic) continue;
     const share = traits.physical ? (traits.magic ? draftMixedPhysicalShare[champion.id] ?? 0.5 : 1) : 0;
     physical += share * weight;

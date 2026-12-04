@@ -2,6 +2,7 @@
 // Handles match pages and sorting, and connects the Insight filters to the dashboard.
 // Uses breakdown.js for each match's Support Impact score and details.
 import { createChampionFilter, championsForFilter } from '../match-filters/match-filters.js';
+import { compositionTypes } from '../match-filters/team-composition.js';
 import { matchupLineup, buildColorClass } from '../performance/performance.js';
 import { makeSupportImpactCell } from '../support-impact/breakdown.js';
 
@@ -149,6 +150,30 @@ export function createMatchHistory({
     onSelect: onMatchupChange,
   }));
 
+  const compositionControls = ['enemy', 'ally'].map(side => {
+    const heading = side === 'enemy' ? 'Enemy composition' : 'Ally composition';
+    const summary = byId(side + '-composition-label');
+    const options = byId(side + '-composition-options');
+    const inputs = compositionTypes.map(type => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = type;
+      label.append(input, type);
+      options.append(label);
+      input.addEventListener('change', onMatchupChange);
+      return input;
+    });
+    return { side, heading, summary, inputs };
+  });
+  const selectedCompositions = () => Object.fromEntries(compositionControls.map(({ side, inputs }) =>
+    [side, inputs.filter(input => input.checked).map(input => input.value)]));
+  const clearCompositions = () => {
+    for (const { inputs } of compositionControls) {
+      for (const input of inputs) input.checked = false;
+    }
+  };
+
   function renderRows(visibleMatches, hasPerformanceFilters) {
     const hasCompletedMatches = state.matches.some(match => !match.remake);
     const visible = visibleMatches.length;
@@ -261,6 +286,7 @@ export function createMatchHistory({
     victoryFilter.checked = true;
     defeatFilter.checked = true;
     championFilters.forEach(filter => filter.clear(false));
+    clearCompositions();
     showAllChips = false;
     onMatchupChange();
   });
@@ -290,6 +316,7 @@ export function createMatchHistory({
       const categoryLabel = {
         'full-build': 'Full Build', 'three-core': '3 Items', core: '2 Items', 'first-item': 'First Item',
         items: 'Items', boots: 'Boots', support: 'Support Items', runes: 'Runes', keystones: 'Keystones',
+        'enemy-composition': record.name,
       }[category];
       addChip(categoryLabel, () => {
         if (record === itemRecord) filters.itemKey = null;
@@ -302,7 +329,13 @@ export function createMatchHistory({
       championClearButtons[index].hidden = !filter.selected;
     });
     rankClearButton.hidden = !lobbyRankFilter.value;
-    const hasMoreFilters = Boolean(lobbyRankFilter.value || championFilters.some(filter => filter.selected)
+    const selections = selectedCompositions();
+    for (const { side, heading, summary } of compositionControls) {
+      const count = selections[side].length;
+      summary.textContent = count ? heading + ' (' + count + ')' : heading;
+      summary.classList.toggle('has-selection', count > 0);
+    }
+    const hasMoreFilters = Boolean(selections.enemy.length || selections.ally.length || lobbyRankFilter.value || championFilters.some(filter => filter.selected)
       || !victoryFilter.checked || !defeatFilter.checked);
     clearFiltersButton.hidden = chips.length === 0 && !hasMoreFilters;
     if (chips.length <= 3) showAllChips = false;
@@ -354,12 +387,14 @@ export function createMatchHistory({
 
   return {
     championFilters,
+    get compositionSelections() { return selectedCompositions(); },
     get rank() { return lobbyRankFilter.value; },
     get rankLabel() { return lobbyRankFilter.selectedOptions[0]?.textContent; },
     get showVictories() { return victoryFilter.checked; },
     get showDefeats() { return defeatFilter.checked; },
     resetPage() { historyPage = 0; },
     resetAccountFilters() {
+      clearCompositions();
       lobbyRankFilter.value = '';
       victoryFilter.checked = true;
       defeatFilter.checked = true;

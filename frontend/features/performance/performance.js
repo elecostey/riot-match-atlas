@@ -1,9 +1,10 @@
 // Decides each match?s build type from its items and runes.
-// Counts games and wins for builds, item orders, rune pages, and enemy champions.
+// Counts games and wins for builds, rune pages, and enemy matchups.
 // Ranks them using the 95% Wilson lower bound, which accounts for sample size.
 // Uses Support Impact to break ties and averages per-minute build card stats.
 import { isCompletedItem, itemPatch, supportQuestUpgrades } from '../../shared/league-items.js';
 import { championKey } from '../match-filters/match-filters.js';
+import { enemyCompositionTraits } from '../match-filters/team-composition.js';
 
 const buildDescriptions = {
   Hybrid: 'AD and damage-focused AP items.',
@@ -281,6 +282,21 @@ function enemyPerformanceRecords(matches, sort = 'best') {
   });
 }
 
+function enemyCompositionRecords(matches, supportScores) {
+  const records = new Map();
+  for (const match of matches) {
+    if (match.remake) continue;
+    for (const name of enemyCompositionTraits(match)) {
+      if (!records.has(name)) records.set(name, {
+        name, category: 'enemy-composition', games: 0, wins: 0,
+        ...buildRecordTracking('enemy-composition:' + name),
+      });
+      trackBuildRecordMatch(records.get(name), match, supportScores);
+    }
+  }
+  return [...records.values()].sort(comparePerformanceWithSupportImpact);
+}
+
 function averageRecordSupportImpact(record) {
   return record.scoredGames ? record.supportScoreTotal / record.scoredGames : null;
 }
@@ -363,7 +379,7 @@ function summarizeMatches(matches) {
 
 export {
   buildTypes, buildDescriptions, buildType, buildColorClass, matchupLineup, comparePerformanceWithSupportImpact, coreItemCounts,
-  buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
+  buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, enemyCompositionRecords, averageRecordSupportImpact,
   restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, averageBuildRates,
   buildWinRateRecords, summarizeMatches,
 };

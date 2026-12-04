@@ -124,7 +124,8 @@ class TestHTTP(unittest.TestCase):
 
     def test_dashboard_insight_images(self):
         for name in (
-            "flourish", "heading", "landscape", "filter", "rank", "support", "adc", "champion",
+            "flourish", "heading", "landscape", "filter", "composition", "ally-composition",
+            "rank", "support", "adc", "champion",
             "matches", "win-rate", "kda", "support-impact",
         ):
             with self.subTest(name=name):
@@ -132,6 +133,12 @@ class TestHTTP(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(headers.get_content_type(), "image/png")
                 self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_team_composition_module_is_served(self):
+        status, body, headers = self.request("/features/match-filters/team-composition.js")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get_content_type(), "text/javascript")
+        self.assertIn(b"export function enemyCompositionTraits", body)
 
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),

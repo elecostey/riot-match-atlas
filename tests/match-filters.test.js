@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
+import { allyCompositionTraits, enemyCompositionTraits } from '../frontend/features/match-filters/team-composition.js';
 import { buildType } from '../frontend/features/performance/performance.js';
 import { visibleRankLabel } from '../frontend/features/dashboard/overview.js';
 
@@ -149,6 +150,28 @@ for (const [index, fixture] of supportFixtures.slice(0, 2).entries()) {
   matches[index] = { ...fixture.match, ...matches[index] };
 }
 matches[1].perks.statPerks.offense = 5008;
+matches[0].enemyChampions = ['Sion', 'Poppy', 'Zed', 'Jinx', 'Nami'];
+matches[7].enemyChampions = ['Ornn', 'Amumu', 'Viktor', 'Jinx', 'Leona'];
+matches[0].allyChampions = ['Jax', 'Graves', 'Zed', 'Jinx'];
+matches[7].allyChampions = ['Garen', 'Vi', 'Talon', 'Ashe'];
+assert.ok(allyCompositionTraits(matches[0]).includes('AD-heavy'));
+assert.ok(!allyCompositionTraits(matches[0]).includes('Sustain-heavy'));
+assert.ok(allyCompositionTraits({ allyChampions: ['Garen', 'Vi', 'Viktor', 'Jinx'] }).includes('Range-heavy'));
+assert.ok(allyCompositionTraits({ allyChampions: ['Garen', 'Warwick', 'Viktor', 'Jinx'] }).includes('Sustain-heavy'));
+assert.ok(enemyCompositionTraits(matches[0]).includes('AD-heavy'));
+assert.ok(enemyCompositionTraits(matches[0]).includes('Tank-heavy'));
+assert.ok(enemyCompositionTraits(matches[7]).includes('Tank-heavy'));
+assert.ok(!enemyCompositionTraits(matches[7]).includes('AD-heavy'));
+assert.deepEqual(enemyCompositionTraits({ enemyChampions: ['Jinx'] }), []);
+for (const [enemyChampions, qualifies] of [
+  [['Jayce', 'Naafiri', 'Brand', 'Ezreal', 'Bard'], false],
+  [['Ornn', 'Zac', 'Viktor', 'Ezreal', 'Leona'], true],
+  [['Ornn', 'Zac', 'Brand', 'Ezreal', 'Karma'], true],
+  [['Renekton', 'Vi', 'Lux', 'Ezreal', 'Karma'], true],
+  [['Renekton', 'Jax', 'Lux', 'Ezreal', 'Karma'], false],
+]) {
+  assert.equal(enemyCompositionTraits({ enemyChampions }).includes('CC-heavy'), qualifies, enemyChampions.join(', '));
+}
 const [victoryScore, defeatScore] = matches.slice(0, 2).map(match => calculateSupportComparison(match).score);
 assert.ok(Number.isFinite(victoryScore) && Number.isFinite(defeatScore) && victoryScore !== defeatScore);
 
@@ -372,6 +395,34 @@ async function run() {
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
 
   const rankSort = element('lobby-rank-sort');
+  element('enemy-composition').fire('click');
+  selectRow('build-rune-rows', 'enemy-composition:Tank-heavy');
+  expectHistory('a', 'h');
+  clearFilter('Tank-heavy');
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
+  element('runes').fire('click');
+  const compositionInput = type => element('enemy-composition-options').children
+    .map(label => label.children[0]).find(input => input.value === type);
+  const tankFilter = compositionInput('Tank-heavy');
+  tankFilter.checked = true;
+  tankFilter.fire('change');
+  expectHistory('a', 'h');
+  const allyRangeFilter = element('ally-composition-options').children
+    .map(label => label.children[0]).find(input => input.value === 'Range-heavy');
+  allyRangeFilter.checked = true;
+  allyRangeFilter.fire('change');
+  expectHistory();
+  allyRangeFilter.checked = false;
+  allyRangeFilter.fire('change');
+  const physicalFilter = compositionInput('AD-heavy');
+  physicalFilter.checked = true;
+  physicalFilter.fire('change');
+  expectHistory('a');
+  assert.equal(element('stat-matches').textContent, '1');
+  assert.equal(element('enemy-composition-label').textContent, 'Enemy composition (2)');
+  element('clear-insight-filters').fire('click');
+  assert.equal(tankFilter.checked, false);
+  assert.equal(physicalFilter.checked, false);
   rankSort.fire('click');
   expectHistory('b', 'd', 'c', 'f', 'e', 'h', 'i', 'a', 'g');
   rankSort.fire('click');
