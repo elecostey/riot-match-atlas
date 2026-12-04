@@ -535,13 +535,22 @@ h1 span{color:var(--gold)}
 .insight-icon-support-impact { background-image: url("./insight-support-impact.png"); }
 
 @media (min-width: 1221px) {
+  .dashboard-page:not(:has(#dashboard-history-toggle[aria-expanded="true"], > .results[hidden])) {
+    /* Keep the same usable table height once the viewport drops below 750px. */
+    height: calc(max(750px, 100dvh) - var(--dashboard-header-height) - var(--dashboard-ribbon-height) - 16px);
+    grid-template-rows: auto auto minmax(150px, 1fr);
+  }
+
   .dashboard-page:not(:has(#dashboard-history-toggle[aria-expanded="true"])) .dashboard-insight {
     align-self: stretch;
     height: auto;
     contain: size;
   }
 
-  .dashboard-page .build-breakdown-grid { height: 100%; }
+  .dashboard-page .build-breakdown-grid { height: 100%; grid-template-rows: minmax(0, 1fr); }
+  .dashboard-performance-card { display: flex; flex-direction: column; min-height: 0; }
+  .dashboard-performance-card > :not(.build-items-scroll) { flex-shrink: 0; }
+  .dashboard-performance-card .build-items-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
 
   .dashboard-page:has(#dashboard-history-toggle[aria-expanded="true"]) {
     --history-bottom-gap: 16px;
