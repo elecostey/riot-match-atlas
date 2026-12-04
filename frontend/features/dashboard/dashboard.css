@@ -239,7 +239,7 @@ h1 span{color:var(--gold)}
   z-index: -1;
   inset: 0;
   background: url("./rank-orbit.png") center / 114% auto no-repeat;
-  opacity: .8;
+  opacity: 1;
 }
 .rank-emblem { width: min(100%, 128px); height: 98px; object-fit: contain; }
 .rank-card .stat-label { font-size: 9px; letter-spacing: .16em; }
