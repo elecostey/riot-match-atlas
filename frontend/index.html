@@ -39,7 +39,7 @@
       <div class="results-title-row">
         <div>
           <div class="eyebrow small-eyebrow"><span class="eyebrow-line"></span> YOUR PERFORMANCE</div>
-          <h1 id="results-heading">Senna support ranked season</h1>
+          <h1 id="results-heading">Ranked season</h1>
         </div>
         <div class="dashboard-actions">
           <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -71,7 +71,6 @@
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
         <div class="dashboard-builds">
           <article class="stat-card rank-card">
-            <div id="rank-profile" class="rank-profile" hidden></div>
             <div class="rank-divider" aria-hidden="true"></div>
             <div class="rank-card-body" role="status">
               <div class="rank-emblem-stage">
@@ -83,45 +82,88 @@
             </div>
           </article>
         <section class="panel build-overview" aria-labelledby="build-heading">
-          <h3 id="build-heading">Win rate by build</h3>
-          <div id="build-win-rates" class="build-win-rates"></div>
+          <div class="build-overview-header">
+            <h3 id="build-heading">Win rate by build</h3>
+            <div class="build-overview-controls">
+              <select id="build-card-sort" aria-label="Sort build cards">
+                <option value="games">Most played</option>
+                <option value="best">Best performance</option>
+                <option value="winRate">Win rate</option>
+                <option value="impact">Support Impact</option>
+              </select>
+              <div class="build-carousel-controls" role="group" aria-label="Scroll build cards">
+                <button id="build-carousel-previous" type="button" aria-label="Previous builds" aria-controls="build-win-rates" disabled></button>
+                <button id="build-carousel-next" type="button" aria-label="Next builds" aria-controls="build-win-rates" disabled></button>
+              </div>
+            </div>
+          </div>
+          <div id="build-win-rates" class="build-win-rates" role="region" aria-labelledby="build-heading" tabindex="0"></div>
         </section>
         </div>
         <section id="build-items" class="build-items" aria-labelledby="build-items-heading" hidden>
             <div class="build-breakdown-grid">
               <div class="panel dashboard-performance-card">
-                <h4 id="build-items-heading"></h4>
-                <div class="build-item-categories" role="group" aria-label="Item category">
-                  <button type="button" data-item-category="full-build" aria-pressed="true">Full Build</button>
+                <h4 id="build-items-heading">Item performance</h4>
+                <p class="performance-note"><span aria-hidden="true">i</span><span id="item-performance-note">Select a build row to update results on the right.</span></p>
+                <div class="performance-toolbar">
+                  <div class="performance-scope">
+                    <span class="performance-control-label">Build scope</span>
+                    <div class="performance-tab-slider">
+                      <div id="item-performance-tabs" class="build-item-categories performance-tabs" role="group" aria-label="Build scope">
+                        <button type="button" data-item-category="full-build" aria-pressed="true">Full Build</button>
                   <button type="button" data-item-category="three-core" aria-pressed="false">3 Items</button>
                   <button type="button" data-item-category="core" aria-pressed="false">2 Items</button>
                   <button type="button" data-item-category="first-item" aria-pressed="false">First Item</button>
                   <button type="button" data-item-category="items" aria-pressed="false">Items</button>
-                  <div id="build-item-contains" class="opponent-field" hidden>
+                      </div>
+                      <div class="build-carousel-controls performance-tab-arrows" hidden>
+                        <button id="item-tabs-previous" type="button" aria-label="Previous item tabs" aria-controls="item-performance-tabs" disabled></button>
+                        <button id="item-tabs-next" type="button" aria-label="Next item tabs" aria-controls="item-performance-tabs" disabled></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="performance-filter">
+                    <span class="performance-control-label">Item set</span>
+                    <div id="build-item-contains" class="opponent-field" hidden>
                     <input id="build-item-contains-filter" type="search" role="combobox"
                            aria-label="Filter builds by included item" aria-autocomplete="list"
                            aria-controls="build-item-contains-champions" aria-expanded="false"
                            placeholder="All items" autocomplete="off">
                     <ul id="build-item-contains-champions" role="listbox" aria-label="Items" hidden></ul>
                   </div>
+                  </div>
                 </div>
                 <p id="build-items-empty" hidden>No item data for this build in the selected matchup.</p>
                 <div class="build-items-scroll">
                   <table id="build-items-table">
-                    <thead><tr><th id="build-item-column" scope="col">Item</th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="games" >Played <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="winRate" >Win rate <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="impact" >Support Impact <span aria-hidden="true">&#8597;</span></button></th></tr></thead>
+                    <thead><tr><th class="performance-position" scope="col">#</th><th id="build-item-column" scope="col">Item</th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="games" >Games <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="winRate" >Win rate <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="impact" >Support Impact <span aria-hidden="true">&#8597;</span></button></th></tr></thead>
                     <tbody id="build-item-rows"></tbody>
                   </table>
                 </div>
               </div>
               <div class="panel dashboard-performance-card">
                 <h4 id="secondary-performance-heading">Rune page performance</h4>
-                <div class="build-item-categories secondary-performance-controls" role="group" aria-label="Secondary performance category">
-                  <button type="button" data-secondary-category="runes" aria-pressed="true">Runes</button>
+                <p class="performance-note"><span aria-hidden="true">i</span><span id="rune-performance-note">Results across all builds. Select a row on the left to narrow them.</span></p>
+                <div class="performance-toolbar">
+                  <div class="performance-scope">
+                    <span class="performance-control-label">Rune type</span>
+                    <div class="performance-tab-slider">
+                      <div id="rune-performance-tabs" class="build-item-categories performance-tabs" role="group" aria-label="Rune type">
+                        <button type="button" data-secondary-category="runes" aria-pressed="true">Runes</button>
                   <button type="button" data-secondary-category="keystones" aria-pressed="false">Keystones</button>
                   <button type="button" data-secondary-category="boots" aria-pressed="false">Boots</button>
                   <button type="button" data-secondary-category="support" aria-pressed="false">Support Items</button>
                   <button type="button" data-secondary-category="champions" aria-pressed="false">Champions</button>
-                  <select id="rune-keystone-filter" aria-label="Filter rune pages by keystone">
+                      </div>
+                      <div class="build-carousel-controls performance-tab-arrows" hidden>
+                        <button id="rune-tabs-previous" type="button" aria-label="Previous rune tabs" aria-controls="rune-performance-tabs" disabled></button>
+                        <button id="rune-tabs-next" type="button" aria-label="Next rune tabs" aria-controls="rune-performance-tabs" disabled></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="performance-filter">
+                    <span id="rune-performance-filter-label" class="performance-control-label">Keystone</span>
+                    <select id="rune-keystone-filter" aria-label="Filter rune pages by keystone">
                     <option value="">All keystones</option>
                   </select>
                   <select id="champion-performance-sort" aria-label="Sort champion performance" hidden>
@@ -133,11 +175,12 @@
                     <option value="JUNGLE">Worst Jungle</option>
                     <option value="TOP">Worst Top</option>
                   </select>
+                  </div>
                 </div>
                 <p id="build-runes-empty" hidden>No complete rune pages for these matches.</p>
                 <div class="build-items-scroll">
                   <table id="build-runes-table">
-                    <thead><tr><th id="secondary-performance-column" scope="col">Rune page</th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="games">Played <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="winRate">Win rate <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="impact">Support Impact <span aria-hidden="true">&#8597;</span></button></th></tr></thead>
+                    <thead><tr><th class="performance-position" scope="col">#</th><th id="secondary-performance-column" scope="col">Rune page</th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="games">Games <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="winRate">Win rate <span aria-hidden="true">&#8597;</span></button></th><th scope="col"><button class="history-sort build-item-sort" type="button" data-build-item-sort="impact">Support Impact <span aria-hidden="true">&#8597;</span></button></th></tr></thead>
                     <tbody id="build-rune-rows"></tbody>
                   </table>
                 </div>

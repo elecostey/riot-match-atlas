@@ -137,14 +137,6 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
     return [portrait, text];
   }
 
-  function renderProfileIdentity(container, account) {
-    const key = account ? JSON.stringify([account.id, account.name, account.platform]) : '';
-    if (container.dataset.identity === key) return;
-    container.hidden = !account;
-    container.replaceChildren(...(account ? identity(account, true) : []));
-    container.dataset.identity = key;
-  }
-
   function renderOptions() {
     options.replaceChildren(...accounts.map(account => {
       const row = document.createElement('button');
@@ -266,7 +258,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
   });
 
   return {
-    renderAccounts, refreshAccounts, selectAccount, setPage, renderProfileIdentity,
+    renderAccounts, refreshAccounts, selectAccount, setPage,
     setAddDisabled(value) { for (const button of followButtons) button.disabled = value; },
   };
 }

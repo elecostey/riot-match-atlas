@@ -2,6 +2,8 @@
 // Uses performance.js for the numbers. Handles tabs, filters, and sorting.
 // Picking an item row narrows the options in the right-hand panel.
 // Tells app.js when a selection changes so the summary and match list update.
+// Moves the carousel by a visible row of cards and updates the arrows.
+// Fades the bottom of each performance table while more rows are below.
 import { championKey, createChampionFilter } from '../match-filters/match-filters.js';
 import { formatSupportValue } from '../support-impact/breakdown.js';
 import { setRuneIcon } from '../../shared/league-ui.js';
@@ -9,21 +11,83 @@ import { itemCatalogsForMatches } from '../../shared/league-items.js';
 import {
     buildColorClass, buildDescriptions, comparePerformanceWithSupportImpact, coreItemCounts,
     buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
-    restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, buildPointDrivers, selectBuildPointDrivers,
+    restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, averageBuildRates,
     buildWinRateRecords,
 } from './performance.js';
 
 export function createPerformanceView({
-  state, filters, int, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog, supportAverage,
+  state, filters, int, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog,
   onHistoryChange,
 }) {
   const byId = id => document.getElementById(id);
+  const buildCards = byId('build-win-rates');
+  const buildCardSort = byId('build-card-sort');
+  const previousBuild = byId('build-carousel-previous');
+  const nextBuild = byId('build-carousel-next');
+
+  function updateBuildCarousel() {
+    previousBuild.disabled = !(buildCards.scrollLeft > 1);
+    nextBuild.disabled = !(buildCards.scrollWidth - buildCards.clientWidth - buildCards.scrollLeft > 1);
+    buildCards.dataset.previousBuilds = String(!previousBuild.disabled);
+    buildCards.dataset.moreBuilds = String(!nextBuild.disabled);
+  }
+
+  function scrollBuildCards(direction) {
+    const end = buildCards.scrollWidth - buildCards.clientWidth;
+    const target = buildCards.scrollLeft + direction * buildCards.clientWidth;
+    buildCards.scrollTo({ left: Math.max(0, Math.min(end, target)) });
+  }
+
+  previousBuild.addEventListener('click', () => scrollBuildCards(-1));
+  nextBuild.addEventListener('click', () => scrollBuildCards(1));
+  buildCards.addEventListener('scroll', updateBuildCarousel, { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(updateBuildCarousel);
+    observer.observe(buildCards);
+    for (const side of ['item', 'rune']) {
+      const tabs = byId(`${side}-performance-tabs`);
+      const previous = byId(`${side}-tabs-previous`);
+      const next = byId(`${side}-tabs-next`);
+      const controls = next.parentElement;
+      const slider = tabs.parentElement;
+      const update = () => {
+        controls.hidden = tabs.scrollWidth <= slider.clientWidth + 1;
+        previous.disabled = tabs.scrollLeft <= 1;
+        next.disabled = tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft <= 1;
+      };
+      previous.addEventListener('click', () => tabs.scrollBy({ left: -tabs.clientWidth }));
+      next.addEventListener('click', () => tabs.scrollBy({ left: tabs.clientWidth }));
+      tabs.addEventListener('scroll', update, { passive: true });
+      const tabObserver = new ResizeObserver(update);
+      tabObserver.observe(tabs);
+      tabObserver.observe(slider);
+      for (const button of tabs.children) tabObserver.observe(button);
+    }
+    for (const id of ['build-items-table', 'build-runes-table']) {
+      const table = byId(id);
+      const scrollArea = table.parentElement;
+      const updateFade = () => {
+        scrollArea.dataset.moreRows = String(
+          scrollArea.scrollHeight - scrollArea.clientHeight - scrollArea.scrollTop > 1
+        );
+      };
+      scrollArea.addEventListener('scroll', updateFade, { passive: true });
+      const tableObserver = new ResizeObserver(updateFade);
+      tableObserver.observe(scrollArea);
+      tableObserver.observe(table);
+    }
+  }
 
   let buildBreakdownVersion = 0;
 
   function buildStatRows(records, addLabel, secondary = false) {
-    return records.map(record => {
+    return records.map((record, index) => {
       const row = document.createElement('tr');
+      const position = document.createElement('td');
+      position.className = 'performance-position';
+      const number = document.createElement('span');
+      number.textContent = int(index + 1);
+      position.appendChild(number);
       const name = document.createElement('th');
       name.scope = 'row';
       const label = document.createElement('span');
@@ -57,12 +121,15 @@ export function createPerformanceView({
       games.textContent = int(record.games);
       const rate = document.createElement('td');
       rate.className = record.wins * 2 >= record.games ? 'build-rate-positive' : 'build-rate-negative';
-      rate.textContent = `${(100 * record.wins / record.games).toFixed(1)}%`;
-      row.append(name, games, rate);
+      const percentage = document.createElement('span');
+      percentage.textContent = `${Number((100 * record.wins / record.games).toFixed(1))}%`;
+      if (record.wins * 5 >= record.games * 4) percentage.className = 'performance-win-badge';
+      rate.appendChild(percentage);
+      row.append(position, name, games, rate);
       if (record.combinationKey) {
         const impact = document.createElement('td');
         const average = averageRecordSupportImpact(record);
-        impact.textContent = formatSupportValue(average, 1, '%');
+        impact.textContent = formatSupportValue(average, 1, '%').replace(/\.0%$/, '%');
         row.appendChild(impact);
       }
       return row;
@@ -168,7 +235,7 @@ export function createPerformanceView({
     const items = sortBuildItemRecords(includedName
       ? records.filter(({ core }) => core.some(({ name }) => name === includedName)) : records, buildItemSort);
     const unavailable = core ? corePurchaseDataPending : itemDataUnavailable;
-    byId('build-item-column').textContent = fullBuild ? 'Completed build order'
+    byId('build-item-column').textContent = fullBuild ? 'Build (item order)'
       : firstItem ? 'First item' : coreCount === 3 ? 'First / Second / Third item'
       : core ? 'First item / Second item' : 'Item';
     const loading = loadingBuildItems;
@@ -228,13 +295,12 @@ export function createPerformanceView({
     });
   }
 
-  function renderBuildItems(matches, build) {
+  function renderBuildItems(matches) {
     const version = ++buildBreakdownVersion;
     const panel = byId('build-items');
     panel.hidden = !state.complete;
     if (panel.hidden) return;
 
-    byId('build-items-heading').textContent = build ? `Item performance on ${build}` : 'Item performance across all builds';
     currentBuildItems = [];
     currentRuneRecords = buildRuneRecords(matches, state.supportScores);
     for (const category of Object.keys(currentRuneRecords)) {
@@ -279,7 +345,11 @@ export function createPerformanceView({
     }
     byId('secondary-performance-heading').textContent = champions ? 'Win rate vs. enemy champions' : runes ? 'Rune page performance'
       : keystones ? 'Keystone performance' : activeSecondaryCategory === 'boots' ? 'Boot performance' : 'Support item performance';
-    byId('secondary-performance-column').textContent = runes ? 'Rune page' : label;
+    byId('secondary-performance-column').textContent = runes ? 'Rune page (Keystone + Runes)' : label;
+    byId('rune-performance-note').textContent = champions ? 'Compare your results against enemy champions.'
+      : selectedBuildRecord() ? 'Results for the selected item row. Change the selection on the left to update.'
+      : 'Results across all builds. Select a row on the left to narrow them.';
+    byId('rune-performance-filter-label').textContent = champions ? 'Sort by' : 'Keystone';
     updateBuildSortHeaders(runeSortButtons, runeSort);
     byId('build-runes-table').querySelector('[data-build-item-sort="impact"]').parentElement.hidden = champions;
     championPerformanceSort.hidden = !champions;
@@ -337,34 +407,19 @@ export function createPerformanceView({
     byId('build-rune-rows').replaceChildren(...rows);
   }
 
-  function overallSupportImpact() {
-    const scores = Array.from(state.supportScores.values(), score => [score]);
-    return state.complete ? supportAverage(scores, 0) : null;
-  }
-
   function renderBuildWinRates(matches, availableBuildTypes, { hasChampionFilter, rankLabel }) {
     byId('build-heading').textContent = hasChampionFilter ? 'Win rate by build for selected matchup'
       : rankLabel ? 'Win rate by build · ' + rankLabel : 'Win rate by build';
-    const baseline = overallSupportImpact();
     const records = buildWinRateRecords(matches, availableBuildTypes, state.supportScores);
     const best = state.complete ? [...records]
       .filter(([, record]) => record.games > 0)
       .sort(([, a], [, b]) => comparePerformanceWithSupportImpact(a, b))[0]?.[0] : null;
     const activeBuild = filters.buildType;
-    const driversByBuild = new Map(state.complete ? [...records]
-      .filter(([, record]) => record.games > 0)
-      .map(([type, record]) => [type, buildPointDrivers(record.matches, state.supportComparisons)]) : []);
-    const comparedBuilds = [...driversByBuild.values()];
-    const sharedStrengths = new Set(comparedBuilds.length < 2 ? [] : comparedBuilds[0]
-      .filter(({ label }) => comparedBuilds.every(drivers => drivers.some(driver =>
-        driver.label === label && driver.favorableDifference > 0)))
-      .map(({ label }) => label));
-
-    const cards = [];
+    const cards = new Map();
     for (const [type, record] of records) {
       const { wins, games } = record;
       const card = document.createElement('article');
-      card.className = 'build-rate-card';
+      card.className = `build-rate-card ${buildColorClass(type)}`;
       const label = document.createElement('h4');
       label.className = buildColorClass(type);
       const trigger = document.createElement('button');
@@ -389,7 +444,7 @@ export function createPerformanceView({
         for (const button of byId('build-win-rates').querySelectorAll('.build-items-trigger')) {
           button.setAttribute('aria-pressed', String(open && button === trigger));
         }
-        renderBuildItems(open ? records.get(type).matches : matches, open ? type : null);
+        renderBuildItems(open ? records.get(type).matches : matches);
         onHistoryChange();
       });
       label.appendChild(trigger);
@@ -397,52 +452,75 @@ export function createPerformanceView({
       const rate = document.createElement('div');
       rate.className = 'build-rate-value';
       if (state.complete && games) rate.classList.add(wins * 2 >= games ? 'build-rate-positive' : 'build-rate-negative');
-      rate.textContent = state.complete && games ? `${(wins / games * 100).toFixed(1)}%` : '—';
+      rate.textContent = state.complete && games ? `${Number((wins / games * 100).toFixed(1))}%` : '—';
       const count = document.createElement('div');
-      count.className = 'stat-foot';
+      count.className = 'stat-foot build-games-played';
       count.textContent = games ? `${int(games)} played` : 'No games';
-      const footer = document.createElement('div');
-      footer.className = 'build-rate-footer';
-      footer.appendChild(count);
+      const winMetric = document.createElement('div');
+      const winLabel = document.createElement('div');
+      winLabel.className = 'build-metric-label';
+      winLabel.textContent = 'Win rate';
+      winMetric.append(winLabel, rate);
+      const divider = document.createElement('div');
+      divider.className = 'build-card-divider';
       if (type === best) {
         const badge = document.createElement('span');
         badge.className = 'build-award';
         badge.title = 'Best build by win rate and games played. Support Impact breaks exact win-record ties.';
         badge.setAttribute('role', 'img');
         badge.setAttribute('aria-label', badge.title);
-        footer.appendChild(badge);
+        card.appendChild(badge);
       }
       const impact = document.createElement('dl');
-      impact.className = 'build-support-stats';
-      impact.title = 'Difference from your average Support Impact across all saved games.';
+      impact.className = 'build-card-impact';
+      impact.title = 'Average Support Impact for this build in the current matchup view.';
       const impactLabel = document.createElement('dt');
+      impactLabel.className = 'build-metric-label';
       impactLabel.textContent = 'Support Impact';
       const impactValue = document.createElement('dd');
-      const average = averageRecordSupportImpact(record);
-      const difference = average == null || baseline == null ? null : Number((average - baseline).toFixed(1));
-      impactValue.textContent = formatSupportValue(difference, 1, '%', true);
-      if (difference) impactValue.className = difference > 0 ? 'build-rate-positive' : 'build-rate-negative';
+      const average = state.complete ? averageRecordSupportImpact(record) : null;
+      impactValue.textContent = formatSupportValue(average, 1, '%').replace(/\.0%$/, '%');
       impact.append(impactLabel, impactValue);
-      card.append(label, rate, footer, impact);
-      const drivers = selectBuildPointDrivers(driversByBuild.get(type) ?? [], sharedStrengths);
-      if (drivers.length) {
-        const pointsList = document.createElement('dl');
-        pointsList.className = 'build-support-stats build-point-drivers';
-        pointsList.title = 'Stats ranked by average score contribution. Values show the percentage difference relative to the enemy support average.';
-        for (const { label, difference, points } of drivers) {
-          const term = document.createElement('dt');
-          term.textContent = label;
-          const value = document.createElement('dd');
-          value.className = points > 0 ? 'build-rate-positive' : 'build-rate-negative';
-          value.textContent = formatSupportValue(difference, 1, '%', true);
-          pointsList.append(term, value);
-        }
-        card.appendChild(pointsList);
+      const metrics = document.createElement('div');
+      metrics.className = 'build-card-metrics';
+      metrics.append(winMetric, impact);
+      card.append(label, metrics, count, divider);
+      const rates = averageBuildRates(record.matches);
+      const stats = document.createElement('dl');
+      stats.className = 'build-support-stats';
+      for (const [label, rate] of [
+        ['Champion damage / min', rates.damage],
+        ['Healing + shielding / min', rates.sustain],
+      ]) {
+        const term = document.createElement('dt');
+        term.textContent = label;
+        const value = document.createElement('dd');
+        value.textContent = rate === null ? '\u2014' : int(Math.round(rate));
+        stats.append(term, value);
       }
-      cards.push(card);
+      card.appendChild(stats);
+      cards.set(type, card);
     }
-    byId('build-win-rates').replaceChildren(...cards);
-    renderBuildItems(records.get(activeBuild)?.matches ?? matches, activeBuild);
+    function orderCards() {
+      const sort = buildCardSort.value;
+      const ordered = [...records].sort(([, a], [, b]) => {
+        const wins = record => record.games ? record.wins / record.games : -1;
+        const impact = record => averageRecordSupportImpact(record) ?? -1;
+        const difference = sort === 'best' ? comparePerformanceWithSupportImpact(a, b)
+          : sort === 'winRate' ? wins(b) - wins(a)
+          : sort === 'impact' ? impact(b) - impact(a) : 0;
+        return difference || b.games - a.games;
+      });
+      buildCards.replaceChildren(...ordered.map(([type]) => cards.get(type)));
+      updateBuildCarousel();
+    }
+    buildCardSort.onchange = () => {
+      orderCards();
+      buildCards.scrollTo({ left: 0, behavior: 'instant' });
+      updateBuildCarousel();
+    };
+    orderCards();
+    renderBuildItems(records.get(activeBuild)?.matches ?? matches);
   }
 
   function selectedRecords() {

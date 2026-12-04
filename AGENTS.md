@@ -46,3 +46,32 @@ After implementation, summarize:
 - Important architectural decisions.
 - Tests executed and their results.
 - Known limitations and unverified functionality.
+
+
+## Design Fidelity & Visual Implementation
+
+When the user provides a screenshot, mockup, artwork or visual reference, treat it as the source of truth for the requested design, not as inspiration.
+
+- Aim for pixel-perfect reproduction of the provided reference.
+- Preserve the exact layout, proportions, spacing, alignment, typography, colors, gradients, borders, border radii, shadows, icons and decorative elements.
+- Do not simplify, reinterpret, redesign or introduce creative alternatives unless explicitly requested.
+- Use the provided artwork and assets directly. Do not substitute them with generic icons, CSS approximations or alternative assets.
+- When modifying an existing design, change only the explicitly requested elements. Preserve all unrelated styling, layout and functionality.
+- Reuse existing design tokens and components where they match the reference. Do not let existing component defaults override the requested appearance.
+- Maintain responsive behavior without unnecessarily altering the intended visual design.
+
+### Mandatory Visual Verification
+
+- After implementation, render the actual page in a browser and capture a screenshot at the same viewport dimensions as the reference, whenever possible.
+- Compare the implementation against the provided reference, paying particular attention to dimensions, spacing, alignment, typography, colors and visual hierarchy.
+- Correct visual discrepancies and repeat the verification until the implementation closely matches the reference.
+- Do not consider a visual implementation complete solely because the code compiles or functional tests pass.
+- If visual verification is unavailable or exact reproduction is technically impossible, explicitly report the limitation and any remaining differences.
+
+## Visual Design Consistency
+
+Senna Lab has an established visual identity built around dark navy backgrounds, champagne-gold accents, subtle ambient lighting, metallic outline icons and elegant geometric decorations.
+
+Preserve this visual language across all pages and components. Avoid generic UI styling, unnecessary decorations, excessive gradients, inconsistent border radii or alternative design conventions.
+
+Creativity is encouraged only when the user explicitly requests design exploration. Otherwise, prioritize visual fidelity and consistency over creative interpretation.

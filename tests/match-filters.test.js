@@ -131,6 +131,7 @@ const matches = [
 for (const [index, fixture] of supportFixtures.slice(0, 2).entries()) {
   matches[index] = { ...fixture.match, ...matches[index] };
 }
+matches[1].perks.statPerks.offense = 5008;
 const [victoryScore, defeatScore] = matches.slice(0, 2).map(match => calculateSupportComparison(match).score);
 assert.ok(Number.isFinite(victoryScore) && Number.isFinite(defeatScore) && victoryScore !== defeatScore);
 
@@ -307,12 +308,12 @@ async function run() {
   const steelcaps = element('build-rune-rows').children.find(row =>
     row.querySelectorAll('.combination-match-filter')[0]?.dataset.combinationKey === 'item:3047');
   assert.ok(steelcaps);
-  assert.equal(steelcaps.children[1].textContent, '1', 'Boot counts use the selected first item');
+  assert.equal(steelcaps.children[2].textContent, '1', 'Boot counts use the selected first item');
   selectRow('build-rune-rows', 'item:3009');
   element('support').fire('click');
   selectRow('build-rune-rows', 'item:3869');
   element('runes').fire('click');
-  selectRow('build-rune-rows', 'rune:' + JSON.stringify([8200, [8214, 8226, 8210, 8237], 8400, [8429, 8453], [5005, 5010, 5011]]));
+  selectRow('build-rune-rows', 'rune:' + JSON.stringify([8200, [8214, 8226, 8210, 8237], 8400, [8429, 8453]]));
   element('core').fire('click');
   expectHistory('a', 'b');
   assert.equal(element('stat-matches').textContent, '2');

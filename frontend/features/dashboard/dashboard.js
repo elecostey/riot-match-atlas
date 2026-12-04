@@ -1,5 +1,6 @@
 // Loads saved matches, labels each build, and calculates Support Impact.
-// Handles Update and shares filter changes with the summary cards,
+// Checks for new matches after loading saved history and handles Update.
+// Shares filter changes with the summary cards,
 // Performance panels, and Match History.
 import { int, duration, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog } from '../../shared/league-ui.js';
 import { createMatchFilterState, selectMatchupMatches, selectHistoryMatches } from '../match-filters/match-filters.js';
@@ -9,7 +10,7 @@ import { itemCatalogsForMatches, itemPatch } from '../../shared/league-items.js'
 import { createPerformanceView } from '../performance/performance-view.js';
 import { calculateSupportComparison } from '../support-impact/scoring.js';
 import { createSiteHeader, serverLabels } from '../../shared/site-header.js';
-import { supportAverage, visibleRankLabel, renderOverviewStats, loadSoloRank } from './overview.js';
+import { visibleRankLabel, renderOverviewStats, loadSoloRank } from './overview.js';
 
 export function initializeDashboard(sharedHeader) {
   const byId = id => document.getElementById(id);
@@ -41,8 +42,8 @@ export function initializeDashboard(sharedHeader) {
   const featured = Boolean(featuredName);
   if (featured) {
     updateButton.hidden = true;
-    byId('results-heading').textContent = `${featuredName} · Senna support`;
   }
+  let seasonYear;
   let accountId = pageUrl.searchParams.get('account') || 'default';
   const scopedUrl = url => accountId === 'default'
     ? url
@@ -51,6 +52,8 @@ export function initializeDashboard(sharedHeader) {
   let adding = false;
   let lookedUpName = false;
   let updatePoll;
+  let noticeTimer;
+  let initialCheckPending = true;
   let backgroundImport;
   let accountRevision = 0;
   const isVisible = () => featured || location.pathname === '/';
@@ -64,6 +67,7 @@ export function initializeDashboard(sharedHeader) {
     accountRevision++;
     if (isVisible()) header.selectAccount(id);
     clearTimeout(updatePoll);
+    clearTimeout(noticeTimer);
     currentSetup = undefined;
     adding = false;
     closeFollowDialog();
@@ -87,8 +91,7 @@ export function initializeDashboard(sharedHeader) {
 
   function renderAccounts(status) {
     if (isVisible()) header.renderAccounts(status);
-    const account = status.accounts?.find(account => account.id === status.accountId);
-    header.renderProfileIdentity(byId('rank-profile'), account);
+    renderResultsHeading(status);
 
     if (status.nameLookupNeeded && status.keyConfigured && !lookedUpName) {
       lookedUpName = true;
@@ -99,6 +102,22 @@ export function initializeDashboard(sharedHeader) {
         if (revision === accountRevision) renderAccounts(status);
       }).catch(() => {});
     }
+  }
+
+  function renderResultsHeading(status) {
+    const heading = byId('results-heading');
+    const riotId = featuredName ?? status?.accounts?.find(account => account.id === status.accountId)?.name;
+    const season = seasonYear ? `Season ${seasonYear}` : '';
+    if (!riotId) {
+      heading.textContent = season || 'Ranked season';
+      return;
+    }
+
+    const separator = riotId.lastIndexOf('#');
+    const name = document.createElement('strong');
+    name.textContent = separator < 0 ? riotId : riotId.slice(0, separator);
+    const tagline = separator < 0 ? '' : riotId.slice(separator);
+    heading.replaceChildren(name, tagline, season ? ` • ${season}` : '');
   }
 
   const header = sharedHeader ?? createSiteHeader({ featuredName });
@@ -310,6 +329,8 @@ export function initializeDashboard(sharedHeader) {
   };
 
   function setNotice(message, type = 'info') {
+    clearTimeout(noticeTimer);
+    notice.title = '';
     notice.textContent = message;
     notice.className = `notice ${type}`;
     notice.hidden = !message;
@@ -334,12 +355,13 @@ export function initializeDashboard(sharedHeader) {
       updatePoll = setTimeout(pollUpdate, 2000);
     } else if (status.phase === 'complete') {
       const added = status.saved
-        ? `Added ${int(status.saved)} new Senna ${status.saved === 1 ? 'match' : 'matches'}.`
+        ? `${int(status.saved)} new Senna ${status.saved === 1 ? 'match' : 'matches'} added.`
         : '';
       const unavailable = status.unavailable
         ? `${int(status.unavailable)} ${status.unavailable === 1 ? 'match was' : 'matches were'} unavailable.`
         : '';
       setNotice([added, unavailable].filter(Boolean).join(' ') || 'You’re up to date.', 'success');
+      noticeTimer = setTimeout(() => setNotice(''), 5000);
     } else if (status.phase === 'error') {
       setNotice(status.error, 'error');
     }
@@ -352,10 +374,8 @@ export function initializeDashboard(sharedHeader) {
       const status = await response.json();
       if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
-      if (status.phase === 'complete' || status.phase === 'error') {
-        showUpdate(status);
-        await load();
-      }
+      if (status.phase === 'complete') await finishUpdate(status, revision);
+      else if (status.phase === 'error') showUpdate(status);
       else if (status.update) showUpdate(status);
       else {
         showUpdate({ phase: 'error', error: 'Update interrupted. Run it again to continue from saved matches.' });
@@ -370,7 +390,7 @@ export function initializeDashboard(sharedHeader) {
 
   const filters = createMatchFilterState();
   const performanceView = createPerformanceView({
-    state, filters, int, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog, supportAverage,
+    state, filters, int, makeItemIcon, makeChampionPortrait, makeRuneRow, runeCatalog,
     onHistoryChange: renderMatchHistory,
   });
   const matchHistory = createMatchHistory({
@@ -415,11 +435,22 @@ export function initializeDashboard(sharedHeader) {
     updateHistoryFilter();
   }
 
+  async function finishUpdate(status, revision) {
+    const loaded = await load();
+    if (revision !== accountRevision) return;
+    if (loaded) showUpdate(status);
+    else {
+      state.updating = false;
+      updateButton.textContent = 'Update';
+      setLoading(state.loading);
+    }
+  }
+
   async function load() {
     if (state.loading) return;
     const revision = accountRevision;
     setLoading(true);
-    setNotice('Reading saved matches...', 'loading');
+    if (!state.updating) setNotice('');
     try {
       const response = await fetch(featured ? `/api${pageUrl.pathname}` : scopedUrl('/api/matches?all=1'));
       if (revision !== accountRevision) return false;
@@ -437,9 +468,8 @@ export function initializeDashboard(sharedHeader) {
       if (revision !== accountRevision) return false;
       if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
       if (payload.hasMore) throw new Error('Restart the local server to load all saved matches.');
-      if (!featured && payload.seasonYear) {
-        byId('results-heading').textContent = `Senna support ranked season ${payload.seasonYear}`;
-      }
+      seasonYear = payload.seasonYear;
+      if (featured || !payload.setup) renderResultsHeading(currentSetup);
       if (payload.setup) {
         if (payload.setup.authenticated && payload.setup.accountId !== accountId) {
           switchAccount(payload.setup.accountId, 'replaceState');
@@ -457,11 +487,6 @@ export function initializeDashboard(sharedHeader) {
         }
       }
       if (pageUrl.pathname === '/featured/sindrelolpro2345') {
-        header.renderProfileIdentity(byId('rank-profile'), {
-          name: featuredName,
-          platform: 'EUW1',
-          iconUrl: 'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/profileicon/1376.png',
-        });
         void loadSoloRank('/api/featured/sindrelolpro2345/rank', () => revision === accountRevision);
       } else if (featured) {
         byId('stat-rank').closest('.rank-card').hidden = true;
@@ -486,8 +511,9 @@ export function initializeDashboard(sharedHeader) {
       state.supportComparisons = comparisons;
       state.complete = true;
       results.hidden = false;
-      setNotice(`Loaded ${int(state.matches.length)} matches.`, 'success');
-      if (payload.setup?.update) showUpdate(payload.setup);
+      if (payload.setup?.update && ['starting', 'importing'].includes(payload.setup.phase)) {
+        showUpdate(payload.setup);
+      }
     } catch (error) {
       if (revision !== accountRevision) return false;
       if (!featured && !adding && (!currentSetup || currentSetup.ready)) results.hidden = false;
@@ -500,15 +526,22 @@ export function initializeDashboard(sharedHeader) {
         stats();
       }
     }
+    if (initialCheckPending) {
+      initialCheckPending = false;
+      if (!featured && isVisible() && !adding && currentSetup?.ready && currentSetup.keyConfigured) {
+        void checkForNewMatches();
+      }
+    }
     return true;
   }
 
   resumeButton.addEventListener('click', load);
-  updateButton.addEventListener('click', async () => {
+  async function checkForNewMatches() {
     if (state.loading || state.updating) return;
     state.updating = true;
     const revision = accountRevision;
     setLoading(false);
+    setNotice('Checking for new matches…', 'loading');
     try {
       const response = await fetch(scopedUrl('/api/matches/refresh'), {
         method: 'POST',
@@ -517,13 +550,14 @@ export function initializeDashboard(sharedHeader) {
       const status = await response.json();
       if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
-      showUpdate(status);
-      if (!state.updating) await load();
+      if (status.phase === 'complete') await finishUpdate(status, revision);
+      else showUpdate(status);
     } catch (error) {
       if (revision !== accountRevision) return;
       showUpdate({ phase: 'error', error: error.message });
     }
-  });
+  }
+  updateButton.addEventListener('click', checkForNewMatches);
   void load();
   return {
     switchAccount,

@@ -1,10 +1,9 @@
 // Decides each match?s build type from its items and runes.
 // Counts games and wins for builds, item orders, rune pages, and enemy champions.
 // Ranks them using the 95% Wilson lower bound, which accounts for sample size.
-// Uses Support Impact to break eligible ties and picks stats for the build cards.
+// Uses Support Impact to break ties and averages per-minute build card stats.
 import { isCompletedItem, itemPatch, supportQuestUpgrades } from '../../shared/league-items.js';
 import { championKey } from '../match-filters/match-filters.js';
-import { comparisonMetrics, roamingMetricLabel } from '../support-impact/scoring.js';
 
 const buildDescriptions = {
   Hybrid: 'AD and damage-focused AP items.',
@@ -211,13 +210,12 @@ function completeRunePage(perks) {
   const primaryIds = primary?.selections?.map(selection => selection.perk) ?? [];
   const secondarySelections = [...(secondary?.selections ?? [])].sort((a, b) => a.perk - b.perk);
   const secondaryIds = secondarySelections.map(selection => selection.perk);
-  const shards = ['offense', 'flex', 'defense'].map(slot => perks?.statPerks?.[slot]);
   if (primaryIds.length !== 4 || secondaryIds.length !== 2
-      || ![...primaryIds, ...secondaryIds, ...shards].every(Boolean)) return null;
+      || ![...primaryIds, ...secondaryIds].every(Boolean)) return null;
 
   return {
-    key: JSON.stringify([primary.style, primaryIds, secondary.style, secondaryIds, shards]),
-    perks: { styles: [primary, { ...secondary, selections: secondarySelections }], statPerks: perks.statPerks },
+    key: JSON.stringify([primary.style, primaryIds, secondary.style, secondaryIds]),
+    perks: { styles: [primary, { ...secondary, selections: secondarySelections }] },
   };
 }
 
@@ -321,46 +319,19 @@ function nextBuildSort(sort, key) {
   return sort.direction === -1 ? { key, direction: 1 } : null;
 }
 
-const buildCardDriverStats = new Set([
-  'Vision score',
-  'Kill participation',
-  roamingMetricLabel,
-  'Deaths',
-  'Lane lead (gold + XP)',
-  'Crowd control time',
-  'Epic monster participation',
-]);
-
-function buildPointDrivers(matches, supportComparisons) {
-  const samples = matches.map(match => supportComparisons.get(match)).filter(Boolean);
-  if (!samples.length) return [];
-  return comparisonMetrics.flatMap(([label, , , , , lowerIsBetter], index) => {
-    if (!buildCardDriverStats.has(label)) return [];
-    const metrics = samples.map(sample => sample[index]);
-    const paired = metrics.filter(metric => Number.isFinite(metric.value) && Number.isFinite(metric.expected));
-    const enemyTotal = paired.reduce((total, metric) => total + metric.expected, 0);
-    if (enemyTotal <= 0) return [];
-    const sennaTotal = paired.reduce((total, metric) => total + metric.value, 0);
-    const difference = Number(((sennaTotal - enemyTotal) / enemyTotal * 100).toFixed(1));
-    return {
-      label: label === roamingMetricLabel ? 'Roaming takedowns @15' : label,
-      points: metrics.reduce((total, metric) => total + (metric.points ?? 0) - (metric.enemyPoints ?? 0), 0) / samples.length,
-      difference,
-      favorableDifference: lowerIsBetter ? -difference : difference,
-    };
-  });
-}
-
-function selectBuildPointDrivers(metrics, sharedStrengths) {
-  const drivers = metrics.filter(({ label, points, favorableDifference }) =>
-    Number(points.toFixed(1)) !== 0 && points * favorableDifference > 0
-    && !sharedStrengths.has(label))
-    .sort((a, b) => b.points - a.points);
-
-  const strengths = drivers.filter(driver => driver.points > 0);
-  const weaknesses = drivers.filter(driver => driver.points < 0).reverse();
-  if (!strengths.length || !weaknesses.length) return [...strengths, ...weaknesses].slice(0, 2);
-  return [strengths[0], weaknesses[0]];
+function averageBuildRates(matches) {
+  const damageRates = [];
+  const sustainRates = [];
+  for (const { duration, damage, allyHealing, allyShielding } of matches) {
+    if (!Number.isFinite(duration) || duration <= 0) continue;
+    const minutes = duration / 60;
+    if (Number.isFinite(damage)) damageRates.push(damage / minutes);
+    if (Number.isFinite(allyHealing) && Number.isFinite(allyShielding)) {
+      sustainRates.push((allyHealing + allyShielding) / minutes);
+    }
+  }
+  const average = rates => rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null;
+  return { damage: average(damageRates), sustain: average(sustainRates) };
 }
 
 function buildWinRateRecords(matches, availableBuildTypes, supportScores) {
@@ -393,6 +364,6 @@ function summarizeMatches(matches) {
 export {
   buildTypes, buildDescriptions, buildType, buildColorClass, matchupLineup, comparePerformanceWithSupportImpact, coreItemCounts,
   buildItemRecords, primaryKeystone, buildRuneRecords, enemyPerformanceRecords, averageRecordSupportImpact,
-  restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, buildPointDrivers, selectBuildPointDrivers,
+  restrictPerformanceRecords, sortBuildItemRecords, nextBuildSort, averageBuildRates,
   buildWinRateRecords, summarizeMatches,
 };
