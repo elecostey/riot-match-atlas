@@ -16,6 +16,23 @@ from backend.features.matches import repository, sync, imports as setup
 
 
 class TestMatchSetup(unittest.TestCase):
+    def test_active_imports_only_include_followed_profiles_visible_to_owner(self):
+        profiles = [{"id": name, "name": name, "platform": "EUW1"}
+                    for name in ("active", "other-owner", "update", "finished")]
+        progress = {
+            "active": {"phase": "importing", "checked": 12, "saved": 6},
+            "other-owner": {"phase": "starting", "follow_owner": "someone-else"},
+            "update": {"phase": "importing", "update": True},
+            "finished": {"phase": "complete"},
+            "unfollowed": {"phase": "importing"},
+        }
+        with patch.object(setup, "_progress", progress), \
+             patch.object(setup, "list_accounts", return_value=profiles) as followed:
+            self.assertEqual(setup.active_imports("viewer"), [
+                {**profiles[0], "checked": 12, "saved": 6},
+            ])
+            followed.assert_called_once_with(owner="viewer")
+
     def test_interrupted_import_reuses_saved_account_and_region(self):
         with tempfile.TemporaryDirectory() as folder:
             database = Path(folder) / "matches.sqlite3"

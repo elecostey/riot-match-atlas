@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from backend import config
 from backend.auth import sessions
 from backend.errors import ApiError
+from backend.features.matches import imports
 from backend.features.matches.account_registry import DEFAULT_ID
 from backend.infrastructure.postgres import StorageError
 from backend.routes import auth_routes, match_routes
@@ -55,6 +56,21 @@ STATIC_FILES = {
     "/shared/site-header.css": ("shared/site-header.css", "text/css; charset=utf-8"),
     "/features/dashboard/dashboard.js": ("features/dashboard/dashboard.js", "text/javascript; charset=utf-8"),
     "/features/dashboard/dashboard.css": ("features/dashboard/dashboard.css", "text/css; charset=utf-8"),
+    "/features/dashboard/rank-divider.png": ("features/dashboard/rank-divider.png", "image/png"),
+    "/features/dashboard/rank-footer.png": ("features/dashboard/rank-footer.png", "image/png"),
+    "/features/dashboard/rank-orbit.png": ("features/dashboard/rank-orbit.png", "image/png"),
+    "/features/dashboard/insight-flourish.png": ("features/dashboard/insight-flourish.png", "image/png"),
+    "/features/dashboard/insight-heading.png": ("features/dashboard/insight-heading.png", "image/png"),
+    "/features/dashboard/insight-landscape.png": ("features/dashboard/insight-landscape.png", "image/png"),
+    "/features/dashboard/insight-filter.png": ("features/dashboard/insight-filter.png", "image/png"),
+    "/features/dashboard/insight-rank.png": ("features/dashboard/insight-rank.png", "image/png"),
+    "/features/dashboard/insight-support.png": ("features/dashboard/insight-support.png", "image/png"),
+    "/features/dashboard/insight-champion.png": ("features/dashboard/insight-champion.png", "image/png"),
+    "/features/dashboard/insight-adc.png": ("features/dashboard/insight-adc.png", "image/png"),
+    "/features/dashboard/insight-matches.png": ("features/dashboard/insight-matches.png", "image/png"),
+    "/features/dashboard/insight-win-rate.png": ("features/dashboard/insight-win-rate.png", "image/png"),
+    "/features/dashboard/insight-kda.png": ("features/dashboard/insight-kda.png", "image/png"),
+    "/features/dashboard/insight-support-impact.png": ("features/dashboard/insight-support-impact.png", "image/png"),
     "/features/dashboard/overview.js": ("features/dashboard/overview.js", "text/javascript; charset=utf-8"),
     "/draft-advisor.js": ("features/draft-advisor/draft-advisor.js", "text/javascript; charset=utf-8"),
     "/recall-advisor.js": ("features/recall-advisor/recall-advisor.js", "text/javascript; charset=utf-8"),
@@ -154,9 +170,12 @@ class MatchAtlasHandler(BaseHTTPRequestHandler):
                 return
             if url.path.startswith("/api/"):
                 owner, account_id = self.account_context(query.get("account", [None])[0])
-            if url.path == "/api/account":
+            if url.path in ("/api/account", "/api/account/imports"):
                 if owner is None:
                     raise ApiError(404, "Page not found.")
+                if url.path == "/api/account/imports":
+                    self.send_json(200, {"imports": imports.active_imports(owner)})
+                    return
                 self.send_json(200, sessions.account_info(owner))
                 return
             if url.path == "/" and draft_link:

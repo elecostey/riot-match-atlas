@@ -1,6 +1,6 @@
 // Shows each match with its items, runes, team portraits, and lobby rank.
-// Handles pages, sorting, and the buttons that clear individual filters.
-// Tells app.js when a filter changes. Uses breakdown.js for the score and details.
+// Handles match pages and sorting, and connects the Insight filters to the dashboard.
+// Uses breakdown.js for each match's Support Impact score and details.
 import { createChampionFilter, championsForFilter } from '../match-filters/match-filters.js';
 import { matchupLineup, buildColorClass } from '../performance/performance.js';
 import { makeSupportImpactCell } from '../support-impact/breakdown.js';
@@ -14,7 +14,7 @@ export function createMatchHistory({
   const matchList = byId('match-list');
   const victoryFilter = byId('victory-filter');
   const lobbyRankFilter = byId('lobby-rank-filter');
-  const lobbyRankControl = byId('lobby-rank-control');
+  const clearFiltersButton = byId('clear-insight-filters');
   const defeatFilter = byId('defeat-filter');
   const previousMatchesButton = byId('previous-matches');
   const nextMatchesButton = byId('next-matches');
@@ -24,6 +24,7 @@ export function createMatchHistory({
   let hasLobbyRanks = false;
   let historyPage = 0;
   let historySort = null;
+  let showAllChips = false;
   let matchRows = new Map();
 
   const shortDate = value => value ? new Intl.DateTimeFormat(undefined, {month:'short',day:'numeric',year:'numeric'}).format(new Date(value)) : 'Unknown';
@@ -233,6 +234,37 @@ export function createMatchHistory({
   lobbyRankFilter.addEventListener('change', onMatchupChange);
   defeatFilter.addEventListener('change', onHistoryChange);
 
+  function addFilterClearButton(input, label, clear) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'insight-filter-clear';
+    button.textContent = '\u00d7';
+    button.setAttribute('aria-label', 'Clear ' + label);
+    button.hidden = true;
+    button.addEventListener('click', clear);
+    input.parentElement.append(button);
+    return button;
+  }
+
+  const rankClearButton = addFilterClearButton(lobbyRankFilter, 'lobby rank', () => {
+    lobbyRankFilter.value = '';
+    onMatchupChange();
+  });
+  const championClearButtons = championFilters.map(filter =>
+    addFilterClearButton(filter.input, filter.input.labels[0].textContent, () => filter.clear()));
+
+  clearFiltersButton.addEventListener('click', () => {
+    filters.buildType = null;
+    filters.itemKey = null;
+    filters.secondaryKeys.clear();
+    lobbyRankFilter.value = '';
+    victoryFilter.checked = true;
+    defeatFilter.checked = true;
+    championFilters.forEach(filter => filter.clear(false));
+    showAllChips = false;
+    onMatchupChange();
+  });
+
   function renderActiveFilters(itemRecord, secondaryRecords) {
     const toolbar = byId('active-history-filters');
     const chips = [];
@@ -265,30 +297,36 @@ export function createMatchHistory({
         onPerformanceChange(record === itemRecord);
       });
     }
-    for (const filter of championFilters) {
-      if (filter.selected) addChip(filter.input.labels[0].textContent + ': ' + filter.selected, () => filter.clear());
-    }
-    if (lobbyRankFilter.value) {
-      addChip(lobbyRankFilter.selectedOptions[0].textContent, () => {
-        lobbyRankFilter.value = '';
-        onMatchupChange();
+    championFilters.forEach((filter, index) => {
+      filter.input.classList.toggle('has-selection', Boolean(filter.selected));
+      championClearButtons[index].hidden = !filter.selected;
+    });
+    rankClearButton.hidden = !lobbyRankFilter.value;
+    const hasMoreFilters = Boolean(lobbyRankFilter.value || championFilters.some(filter => filter.selected)
+      || !victoryFilter.checked || !defeatFilter.checked);
+    clearFiltersButton.hidden = chips.length === 0 && !hasMoreFilters;
+    if (chips.length <= 3) showAllChips = false;
+    toolbar.replaceChildren(...(showAllChips ? chips : chips.slice(0, 3)));
+    if (chips.length === 0) toolbar.textContent = hasMoreFilters ? 'No build or table selections' : 'All games';
+    if (chips.length > 3) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'history-filter-chip insight-chip-toggle';
+      toggle.textContent = showAllChips ? 'Show fewer' : `+${chips.length - 3} more`;
+      toggle.setAttribute('aria-expanded', String(showAllChips));
+      toggle.addEventListener('click', () => {
+        showAllChips = !showAllChips;
+        renderActiveFilters(itemRecord, secondaryRecords);
+        toolbar.lastElementChild.focus();
       });
+      toolbar.append(toggle);
     }
-    if (!victoryFilter.checked || !defeatFilter.checked) {
-      addChip(victoryFilter.checked ? 'Victory only' : defeatFilter.checked ? 'Defeat only' : 'No results selected', () => {
-        victoryFilter.checked = true;
-        defeatFilter.checked = true;
-        onHistoryChange();
-      });
-    }
-    toolbar.replaceChildren(...chips);
-    toolbar.hidden = chips.length === 0;
   }
 
   function changeHistoryPage(delta) {
     historyPage += delta;
     onHistoryChange();
-    byId('history-heading').scrollIntoView({ block: 'start' });
+    byId('match-history-scroll').scrollTop = 0;
   }
 
   previousMatchesButton.addEventListener('click', () => changeHistoryPage(-1));
@@ -296,7 +334,7 @@ export function createMatchHistory({
 
   function refresh() {
     hasLobbyRanks = state.matches.some(match => lobbyRankSortValue(match) !== null);
-    lobbyRankControl.hidden = !hasLobbyRanks;
+    lobbyRankFilter.disabled = !hasLobbyRanks;
     lobbyRankSortButton.hidden = !hasLobbyRanks;
     if (!hasLobbyRanks) {
       lobbyRankFilter.value = '';
@@ -307,9 +345,6 @@ export function createMatchHistory({
     }
     updateSortControls();
     for (const filter of championFilters) filter.refresh();
-    byId('history-subtitle').textContent = state.complete
-      ? 'All available games in this range have been checked'
-      : 'Showing matches retrieved so far';
   }
 
   function updateSortControls() {

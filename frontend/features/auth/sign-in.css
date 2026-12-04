@@ -28,7 +28,7 @@
   white-space: nowrap;
 }
 
-.welcome-button:hover {
+.welcome-button:hover:not(.welcome-primary) {
   background: #e6c58a16;
 }
 
@@ -39,10 +39,6 @@
 .welcome-primary {
   background: linear-gradient(135deg, #f1d39a, #d6ad70);
   color: #141015;
-}
-
-.welcome-primary:hover {
-  background: #f3d9a6;
 }
 
 body:has(.auth-card[data-email-options="off"]) [data-email-option] {

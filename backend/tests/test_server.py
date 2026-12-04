@@ -122,6 +122,17 @@ class TestHTTP(unittest.TestCase):
             select.assert_called_once_with("owner", "second")
             get_icon.assert_called_once_with("test-puuid", "BR1")
 
+    def test_dashboard_insight_images(self):
+        for name in (
+            "flourish", "heading", "landscape", "filter", "rank", "support", "adc", "champion",
+            "matches", "win-rate", "kda", "support-impact",
+        ):
+            with self.subTest(name=name):
+                status, body, headers = self.request(f"/features/dashboard/insight-{name}.png")
+                self.assertEqual(status, 200)
+                self.assertEqual(headers.get_content_type(), "image/png")
+                self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
+
     def test_static_files(self):
         for endpoint, fragment in (("/", b'<script type="module" src="/app.js"></script>'),
                                     ("/draft", b'<script type="module" src="/app.js"></script>'),

@@ -20,6 +20,20 @@ sync_lock = threading.Lock()
 _progress = {}
 
 
+def active_imports(owner):
+    """Return progress for the profiles followed by this signed-in account."""
+    jobs = []
+    for profile in list_accounts(owner=owner):
+        progress = _progress.get(profile["id"], {})
+        if (progress.get("phase") in ("starting", "importing")
+                and not progress.get("update")
+                and progress.get("follow_owner", owner) == owner):
+            jobs.append({
+                **profile, "checked": progress.get("checked", 0), "saved": progress.get("saved", 0),
+            })
+    return jobs
+
+
 def status(account_id=DEFAULT_ID, *, owner=None):
     if owner is not None and account_id is None:
         return {

@@ -118,7 +118,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
     const portrait = document.createElement('span');
     portrait.className = 'header-profile-icon';
     portrait.innerHTML = icon('user');
-    if (loadPortrait) void loadIcon(account.id).then(url => {
+    if (loadPortrait) void Promise.resolve(account.iconUrl ?? loadIcon(account.id)).then(url => {
       if (!url || !portrait.isConnected) return;
       const image = new Image();
       image.alt = '';
@@ -135,6 +135,14 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
     detail.textContent = [separator < 0 ? '' : account.name.slice(separator), code].filter(Boolean).join(' \u00b7 ');
     text.append(name, detail);
     return [portrait, text];
+  }
+
+  function renderProfileIdentity(container, account) {
+    const key = account ? JSON.stringify([account.id, account.name, account.platform]) : '';
+    if (container.dataset.identity === key) return;
+    container.hidden = !account;
+    container.replaceChildren(...(account ? identity(account, true) : []));
+    container.dataset.identity = key;
   }
 
   function renderOptions() {
@@ -258,7 +266,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
   });
 
   return {
-    renderAccounts, refreshAccounts, selectAccount, setPage,
+    renderAccounts, refreshAccounts, selectAccount, setPage, renderProfileIdentity,
     setAddDisabled(value) { for (const button of followButtons) button.disabled = value; },
   };
 }

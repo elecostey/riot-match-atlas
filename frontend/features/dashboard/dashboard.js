@@ -17,6 +17,12 @@ export function initializeDashboard(sharedHeader) {
   const notice = byId('notice');
   const resumeButton = byId('resume-btn');
   const updateButton = byId('update-btn');
+  const historyToggle = byId('dashboard-history-toggle');
+  historyToggle.addEventListener('click', () => {
+    const showHistory = historyToggle.getAttribute('aria-expanded') !== 'true';
+    historyToggle.setAttribute('aria-expanded', String(showHistory));
+    historyToggle.textContent = showHistory ? 'Back to stats' : 'Match history';
+  });
   const setupPanel = byId('account-setup');
   const followDialog = byId('follow-account-dialog');
   const setupForm = byId('setup-form');
@@ -25,6 +31,8 @@ export function initializeDashboard(sharedHeader) {
   const setupSubmit = byId('setup-submit');
   const setupStatus = byId('setup-status');
   const cancelAccount = byId('cancel-account');
+  const importRibbon = byId('import-ribbon');
+  const importAction = byId('import-ribbon-action');
   let pageUrl = new URL(location.href);
   const featuredName = {
     '/featured/divine': 'Divine#real7',
@@ -42,8 +50,8 @@ export function initializeDashboard(sharedHeader) {
   let currentSetup;
   let adding = false;
   let lookedUpName = false;
-  let setupPoll;
   let updatePoll;
+  let backgroundImport;
   let accountRevision = 0;
   const isVisible = () => featured || location.pathname === '/';
 
@@ -55,7 +63,6 @@ export function initializeDashboard(sharedHeader) {
     accountId = id;
     accountRevision++;
     if (isVisible()) header.selectAccount(id);
-    clearTimeout(setupPoll);
     clearTimeout(updatePoll);
     currentSetup = undefined;
     adding = false;
@@ -80,6 +87,8 @@ export function initializeDashboard(sharedHeader) {
 
   function renderAccounts(status) {
     if (isVisible()) header.renderAccounts(status);
+    const account = status.accounts?.find(account => account.id === status.accountId);
+    header.renderProfileIdentity(byId('rank-profile'), account);
 
     if (status.nameLookupNeeded && status.keyConfigured && !lookedUpName) {
       lookedUpName = true;
@@ -127,10 +136,11 @@ export function initializeDashboard(sharedHeader) {
   }
 
   function showSetup(status) {
-    clearTimeout(setupPoll);
     currentSetup = status;
     renderAccounts(status);
-    setupPanel.hidden = status.ready && !adding;
+    const running = !adding && !status.ready && !status.update
+      && (status.phase === 'starting' || status.phase === 'importing');
+    setupPanel.hidden = !adding && (status.ready || running);
     results.hidden = !status.ready || (state.loading && !state.complete);
     updateButton.hidden = !status.ready;
     cancelAccount.hidden = !adding;
@@ -139,6 +149,9 @@ export function initializeDashboard(sharedHeader) {
       followDialog.append(setupPanel);
       followDialog.showModal();
     } else if (!adding) closeFollowDialog();
+    if (running && backgroundImport?.status.accountId !== status.accountId) {
+      watchImport(status, byId('setup-riot-id').value || 'Riot profile');
+    }
     if (setupPanel.hidden) return;
 
     if (!setupPlatform.childElementCount) {
@@ -150,50 +163,94 @@ export function initializeDashboard(sharedHeader) {
       }
       setupPlatform.value = status.platform;
     }
-    const running = !adding && (status.phase === 'starting' || status.phase === 'importing');
     const configured = !adding && status.configured;
-    setupFields.disabled = running || configured;
+    setupFields.disabled = configured;
     if (configured) {
       const account = status.accounts?.find(account => account.id === status.accountId);
       if (account && account.name.includes('#')) byId('setup-riot-id').value = account.name;
       setupPlatform.value = status.platform;
     }
-    setupSubmit.disabled = running || !status.keyConfigured;
-    setupSubmit.textContent = status.checkingLatest && running ? 'Checking latest games…'
-      : running ? 'Importing...' : configured ? 'Continue import' : 'Add profile';
+    setupSubmit.disabled = !status.keyConfigured;
+    setupSubmit.textContent = configured ? 'Continue import' : 'Add profile';
     setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
-      : running && status.checkingLatest && !status.checked ? 'Checking for new matches…'
-        : running && status.phase === 'starting' ? 'Checking your Riot account...'
-        : running ? `${int(status.checked)} ranked games checked · ${int(status.saved)} Senna matches saved`
-          : '');
+      : '');
     setupStatus.hidden = !setupStatus.textContent;
     setupStatus.classList.toggle('setup-error', Boolean(!adding && status.error));
-    if (running) setupPoll = setTimeout(pollSetup, 1500);
   }
 
-  async function pollSetup() {
-    const revision = accountRevision;
+  function renderImportRibbon() {
+    const { name, status, collapsed } = backgroundImport;
+    const failed = status.phase === 'error';
+    const complete = status.ready && !failed;
+    importRibbon.hidden = collapsed;
+    importRibbon.dataset.state = failed ? 'error' : complete ? 'ready' : 'running';
+    byId('import-ribbon-title').textContent = failed ? `Import interrupted for ${name}`
+      : complete ? `${name} is ready` : `Importing ${name}`;
+    const detail = byId('import-ribbon-status');
+    detail.textContent = failed ? status.error || 'Open the profile to continue.'
+      : complete ? 'Match history is ready to view.'
+        : status.checked ? `${int(status.checked)} ranked games checked · ${int(status.saved)} Senna matches saved`
+          : 'Checking recent ranked games…';
+    importAction.textContent = failed || complete ? 'View profile' : 'Hide';
+  }
+
+  function watchImport(status, fallbackName) {
+    const name = status.accounts?.find(account => account.id === status.accountId)?.name || fallbackName;
+    const job = { name, status, collapsed: false };
+    backgroundImport = job;
+    renderImportRibbon();
+    if (!status.ready && status.phase !== 'error') setTimeout(() => pollBackgroundImport(job), 1500);
+  }
+
+  async function pollBackgroundImport(job) {
     try {
-      const response = await fetch(scopedUrl('/api/setup'));
+      const response = await fetch('/api/setup?' + new URLSearchParams({ account: job.status.accountId }));
       if (!response.ok) throw new Error();
       const status = await response.json();
-      if (revision !== accountRevision) return;
-      if (status.ready) {
-        if (!await load()) throw new Error();
-      } else showSetup(status);
+      if (backgroundImport !== job) return;
+      job.status = status;
+      if (status.ready || status.phase === 'error') {
+        job.collapsed = false;
+        if (isVisible() && currentSetup) {
+          currentSetup = { ...currentSetup, accounts: status.accounts };
+          renderAccounts(currentSetup);
+        }
+        renderImportRibbon();
+        return;
+      }
+      if (status.phase !== 'starting' && status.phase !== 'importing') {
+        job.status = { ...status, phase: 'error' };
+        job.collapsed = false;
+        renderImportRibbon();
+        return;
+      }
+      renderImportRibbon();
     } catch {
-      if (revision !== accountRevision) return;
-      setupStatus.textContent = 'Waiting for the local server...';
-      setupStatus.hidden = false;
-      setupPoll = setTimeout(pollSetup, 3000);
+      if (backgroundImport !== job) return;
+      byId('import-ribbon-status').textContent = 'Waiting for import progress…';
     }
+    setTimeout(() => pollBackgroundImport(job), 2000);
   }
+
+  importAction.addEventListener('click', () => {
+    const { status } = backgroundImport;
+    if (status.ready || status.phase === 'error') {
+      importRibbon.hidden = true;
+      if (isVisible()) switchAccount(status.accountId, 'pushState', true);
+      else location.assign('/?' + new URLSearchParams({ account: status.accountId }));
+      return;
+    }
+    backgroundImport.collapsed = true;
+    renderImportRibbon();
+  });
 
   setupForm.addEventListener('submit', async event => {
     event.preventDefault();
     const revision = accountRevision;
     const fieldsWereDisabled = setupFields.disabled;
+    const followInBackground = adding;
+    const riotId = byId('setup-riot-id').value;
     setupFields.disabled = true;
     setupSubmit.disabled = true;
     cancelAccount.disabled = true;
@@ -205,13 +262,20 @@ export function initializeDashboard(sharedHeader) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'setup' },
         body: JSON.stringify({
-          riotId: byId('setup-riot-id').value, platform: setupPlatform.value,
+          riotId, platform: setupPlatform.value,
           account: pageUrl.searchParams.get('account'), add: adding,
         }),
       });
       const status = await response.json();
       if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
+      if (followInBackground) {
+        adding = false;
+        closeFollowDialog();
+        if (currentSetup) showSetup({ ...currentSetup, accounts: status.accounts });
+        watchImport(status, riotId);
+        return;
+      }
       if (status.accountId !== accountId) {
         accountRevision++;
         accountId = status.accountId;
@@ -393,6 +457,11 @@ export function initializeDashboard(sharedHeader) {
         }
       }
       if (pageUrl.pathname === '/featured/sindrelolpro2345') {
+        header.renderProfileIdentity(byId('rank-profile'), {
+          name: featuredName,
+          platform: 'EUW1',
+          iconUrl: 'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/profileicon/1376.png',
+        });
         void loadSoloRank('/api/featured/sindrelolpro2345/rank', () => revision === accountRevision);
       } else if (featured) {
         byId('stat-rank').closest('.rank-card').hidden = true;

@@ -74,12 +74,12 @@ function createChampionFilter(id, field, {
     active = -1;
   }
 
-  function select(champion) {
+  function select(champion, notify = true) {
     input.value = champion;
     close();
     if (selected === champion) return;
     selected = champion;
-    onSelect();
+    if (notify) onSelect();
   }
 
   function open() {
@@ -155,7 +155,7 @@ function createChampionFilter(id, field, {
 
   return {
     field, input, get selected() { return selected; },
-    clear() { select(''); },
+    clear(notify = true) { select('', notify); },
     refresh() { if (!menu.hidden) open(); },
   };
 }

@@ -27,6 +27,7 @@ function renderOverviewStats(matches, visibleMatches, { complete, supportScores 
 function visibleRankLabel({ tier, division }) {
   if (!tier) return '\u2014';
   const name = tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase();
+  if (['Master', 'Grandmaster', 'Challenger'].includes(name)) return name;
   const number = { I: 1, II: 2, III: 3, IV: 4 }[division];
   return number ? `${name} ${number}` : name;
 }

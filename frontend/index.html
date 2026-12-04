@@ -26,19 +26,27 @@
   </div>
   <div class="shell">
     <header class="topbar" id="site-header"></header>
+    <aside class="import-ribbon" id="import-ribbon" aria-label="Profile import" hidden>
+      <span class="import-ribbon-icon" aria-hidden="true"></span>
+      <div class="import-ribbon-copy">
+        <strong id="import-ribbon-title"></strong>
+        <span id="import-ribbon-status" role="status"></span>
+      </div>
+      <button id="import-ribbon-action" type="button"></button>
+    </aside>
 
-    <main hidden data-page="/">
-      <section class="hero" aria-labelledby="page-title">
+    <main hidden data-page="/" class="dashboard-page">
+      <div class="results-title-row">
         <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> THE SCIENCE OF SENNA</div>
-          <h1 id="page-title">Beyond the meta.<br /><span>Discover what works for you.</span></h1>
-          <p>Analyze builds, runes and matchups. Explore individual Senna players, uncover gameplay patterns and discover what works for your playstyle.</p>
-          <div class="hero-actions">
-            <button id="update-btn" class="secondary-btn" type="button" disabled>Update</button>
-            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-          </div>
+          <div class="eyebrow small-eyebrow"><span class="eyebrow-line"></span> YOUR PERFORMANCE</div>
+          <h1 id="results-heading">Senna support ranked season</h1>
         </div>
-      </section>
+        <div class="dashboard-actions">
+          <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+          <button id="update-btn" class="secondary-btn" type="button" disabled hidden>Update</button>
+          <button id="dashboard-history-toggle" class="secondary-btn setup-primary" type="button" aria-controls="dashboard-match-history" aria-expanded="false">Match history</button>
+        </div>
+      </div>
 
       <dialog id="follow-account-dialog" aria-labelledby="setup-heading"></dialog>
       <section id="account-setup" class="panel account-setup" aria-labelledby="setup-heading" hidden>
@@ -61,36 +69,27 @@
         </form>
       </section>
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
-        <div class="results-title-row">
-          <div>
-            <div class="eyebrow small-eyebrow">YOUR PERFORMANCE</div>
-            <h2 id="results-heading">Senna support ranked season</h2>
-          </div>
-        </div>
-
-        <div class="stat-grid">
+        <div class="dashboard-builds">
           <article class="stat-card rank-card">
-            <div class="stat-label">SOLO/DUO RANK</div>
-            <div role="status">
-              <div id="stat-rank" class="stat-value">—</div>
-              <div class="rank-card-body">
+            <div id="rank-profile" class="rank-profile" hidden></div>
+            <div class="rank-divider" aria-hidden="true"></div>
+            <div class="rank-card-body" role="status">
+              <div class="rank-emblem-stage">
                 <img id="stat-rank-emblem" class="rank-emblem" alt="" hidden>
-                <div id="stat-rank-lp" class="rank-lp">Loading rank…</div>
               </div>
+              <div class="stat-label">SOLO/DUO RANK</div>
+              <div id="stat-rank" class="stat-value">—</div>
+              <div id="stat-rank-lp" class="rank-lp">Loading rank…</div>
             </div>
           </article>
-          <article class="stat-card"><div class="stat-label">MATCHES</div><div id="stat-matches" class="stat-value">0</div><div class="stat-foot">games in this view</div></article>
-          <article class="stat-card"><div class="stat-label">WIN RATE</div><div id="stat-winrate" class="stat-value">—</div><div class="stat-foot" id="stat-record">0W / 0L</div></article>
-          <article class="stat-card"><div class="stat-label">OVERALL KDA</div><div id="stat-kda" class="stat-value">—</div><div class="stat-foot">(kills + assists) / deaths</div></article>
-          <article class="stat-card"><div class="stat-label">SUPPORT IMPACT</div><div id="stat-support-impact" class="stat-value">&mdash;</div><div class="stat-foot">average for games in this view</div></article>
-        </div>
-
         <section class="panel build-overview" aria-labelledby="build-heading">
           <h3 id="build-heading">Win rate by build</h3>
           <div id="build-win-rates" class="build-win-rates"></div>
-          <section id="build-items" class="build-items" aria-labelledby="build-items-heading" hidden>
+        </section>
+        </div>
+        <section id="build-items" class="build-items" aria-labelledby="build-items-heading" hidden>
             <div class="build-breakdown-grid">
-              <div>
+              <div class="panel dashboard-performance-card">
                 <h4 id="build-items-heading"></h4>
                 <div class="build-item-categories" role="group" aria-label="Item category">
                   <button type="button" data-item-category="full-build" aria-pressed="true">Full Build</button>
@@ -114,7 +113,7 @@
                   </table>
                 </div>
               </div>
-              <div>
+              <div class="panel dashboard-performance-card">
                 <h4 id="secondary-performance-heading">Rune page performance</h4>
                 <div class="build-item-categories secondary-performance-controls" role="group" aria-label="Secondary performance category">
                   <button type="button" data-secondary-category="runes" aria-pressed="true">Runes</button>
@@ -144,21 +143,31 @@
                 </div>
               </div>
             </div>
-          </section>
         </section>
 
-        <section class="panel history-panel" aria-labelledby="history-heading">
-          <div class="history-header">
-            <div><h3 id="history-heading">Match history</h3><p id="history-subtitle">Showing your retrieved games</p></div>
-            <div class="history-header-filters">
-              <div class="history-results" role="group" aria-label="Match result">
-                <label><input id="victory-filter" type="checkbox" checked> Victory</label>
-                <label><input id="defeat-filter" type="checkbox" checked> Defeat</label>
-              </div>
-              <div id="lobby-rank-control" class="input-wrap" hidden>
+        <aside class="panel dashboard-insight" aria-labelledby="insight-heading">
+          <h2 id="insight-heading"><span class="insight-heading-icon" aria-hidden="true"></span> Insight</h2>
+          <div class="insight-scroll">
+          <div class="stat-grid">
+          <article class="stat-card"><span class="insight-icon insight-icon-matches" aria-hidden="true"></span><div class="stat-label">MATCHES</div><div id="stat-matches" class="stat-value">0</div></article>
+          <article class="stat-card"><span class="insight-icon insight-icon-win-rate" aria-hidden="true"></span><div class="stat-label">WIN RATE</div><div id="stat-winrate" class="stat-value">—</div><div class="stat-foot" id="stat-record">0W / 0L</div></article>
+          <article class="stat-card"><span class="insight-icon insight-icon-kda" aria-hidden="true"></span><div class="stat-label">KDA</div><div id="stat-kda" class="stat-value">—</div></article>
+          <article class="stat-card"><span class="insight-icon insight-icon-support-impact" aria-hidden="true"></span><div class="stat-label">SUPPORT IMPACT</div><div id="stat-support-impact" class="stat-value">&mdash;</div></article>
+          </div>
+          <section class="insight-selection" aria-labelledby="insight-selection-heading">
+            <div class="insight-selection-header">
+              <h3 id="insight-selection-heading">Current selection</h3>
+              <button id="clear-insight-filters" class="insight-clear" type="button" hidden>Clear all filters</button>
+            </div>
+            <p>These numbers update as you select builds or filter your matches.</p>
+            <div id="active-history-filters" role="group" aria-label="Active match filters"></div>
+          </section>
+          <section class="insight-filters" aria-labelledby="insight-filters-heading">
+            <h3 id="insight-filters-heading">More filters</h3>
+              <div id="lobby-rank-control" class="input-wrap">
                 <label for="lobby-rank-filter">Lobby rank</label>
-                <select id="lobby-rank-filter">
-                  <option value="">All Ranks</option>
+                <select id="lobby-rank-filter" disabled>
+                  <option value="">Lobby rank</option>
                   <option value="master+">Master+</option>
                   <option value="diamond+">Diamond+</option>
                   <option value="diamond">Diamond</option>
@@ -167,15 +176,45 @@
                   <option value="platinum-and-below">Platinum and below</option>
                 </select>
               </div>
+            <div class="input-wrap opponent-picker">
+              <label for="opponent-filter">Enemy support</label>
+              <div class="opponent-field">
+                <input id="opponent-filter" type="search" role="combobox" aria-autocomplete="list"
+                       aria-controls="opponent-champions" aria-expanded="false"
+                       placeholder="Enemy support" autocomplete="off">
+                <ul id="opponent-champions" role="listbox" aria-label="Enemy Support champions" hidden></ul>
+              </div>
             </div>
-          </div>
-          <div class="history-filters">
+            <div class="input-wrap opponent-picker">
+              <label for="opponent-adc-filter">Enemy ADC</label>
+              <div class="opponent-field">
+                <input id="opponent-adc-filter" type="search" role="combobox" aria-autocomplete="list"
+                       aria-controls="opponent-adc-champions" aria-expanded="false"
+                       placeholder="Enemy ADC" autocomplete="off">
+                <ul id="opponent-adc-champions" role="listbox" aria-label="Enemy ADC champions" hidden></ul>
+              </div>
+            </div>
+            <details class="insight-extra-filters">
+              <summary>
+                <span class="insight-expand-label">View all filters</span>
+                <span class="insight-collapse-label">Show fewer filters</span>
+              </summary>
+              <div class="insight-extra-controls">
+            <div class="input-wrap opponent-picker">
+              <label for="enemy-team-filter">Enemy champion</label>
+              <div class="opponent-field">
+                <input id="enemy-team-filter" type="search" role="combobox" aria-autocomplete="list"
+                       aria-controls="enemy-team-champions" aria-expanded="false"
+                       placeholder="Enemy champion" autocomplete="off">
+                <ul id="enemy-team-champions" role="listbox" aria-label="Enemy champion" hidden></ul>
+              </div>
+            </div>
             <div class="input-wrap opponent-picker">
               <label for="ally-team-filter">Ally champion</label>
               <div class="opponent-field">
                 <input id="ally-team-filter" type="search" role="combobox" aria-autocomplete="list"
                        aria-controls="ally-team-champions" aria-expanded="false"
-                       placeholder="All champions" autocomplete="off">
+                       placeholder="Ally champion" autocomplete="off">
                 <ul id="ally-team-champions" role="listbox" aria-label="Ally champion" hidden></ul>
               </div>
             </div>
@@ -184,40 +223,23 @@
               <div class="opponent-field">
                 <input id="ally-adc-filter" type="search" role="combobox" aria-autocomplete="list"
                        aria-controls="ally-adc-champions" aria-expanded="false"
-                       placeholder="All champions" autocomplete="off">
+                       placeholder="Ally ADC" autocomplete="off">
                 <ul id="ally-adc-champions" role="listbox" aria-label="Ally ADC champions" hidden></ul>
               </div>
             </div>
-            <div class="input-wrap opponent-picker">
-              <label for="enemy-team-filter">Enemy champion</label>
-              <div class="opponent-field">
-                <input id="enemy-team-filter" type="search" role="combobox" aria-autocomplete="list"
-                       aria-controls="enemy-team-champions" aria-expanded="false"
-                       placeholder="All champions" autocomplete="off">
-                <ul id="enemy-team-champions" role="listbox" aria-label="Enemy champion" hidden></ul>
+              <div class="history-results" role="group" aria-label="Match result">
+                <label><input id="victory-filter" type="checkbox" checked> Victory</label>
+                <label><input id="defeat-filter" type="checkbox" checked> Defeat</label>
               </div>
-            </div>
-            <div class="input-wrap opponent-picker">
-              <label for="opponent-adc-filter">Enemy ADC</label>
-              <div class="opponent-field">
-                <input id="opponent-adc-filter" type="search" role="combobox" aria-autocomplete="list"
-                       aria-controls="opponent-adc-champions" aria-expanded="false"
-                       placeholder="All champions" autocomplete="off">
-                <ul id="opponent-adc-champions" role="listbox" aria-label="Enemy ADC champions" hidden></ul>
               </div>
-            </div>
-            <div class="input-wrap opponent-picker">
-              <label for="opponent-filter">Enemy Support</label>
-              <div class="opponent-field">
-                <input id="opponent-filter" type="search" role="combobox" aria-autocomplete="list"
-                       aria-controls="opponent-champions" aria-expanded="false"
-                       placeholder="All champions" autocomplete="off">
-                <ul id="opponent-champions" role="listbox" aria-label="Enemy Support champions" hidden></ul>
-              </div>
-            </div>
+            </details>
+          </section>
+          <div class="insight-landscape" aria-hidden="true"></div>
           </div>
-          <div class="combination-filter-toolbar" id="active-history-filters" role="group" aria-label="Active match filters" hidden></div>
-          <div class="table-scroller">
+        </aside>
+
+        <section id="dashboard-match-history" class="panel history-panel" aria-label="Match history">
+          <div id="match-history-scroll" class="table-scroller" tabindex="0" role="region" aria-label="Matches">
             <div class="history-cols"><span>RESULT / BUILD</span><span>PERFORMANCE</span><span>MATCHUP</span><button id="support-sort" class="history-sort" type="button" >Support Impact <span aria-hidden="true">&#8597;</span></button><button id="lobby-rank-sort" class="history-sort" type="button" aria-label="Sort Lobby Rank highest first">Lobby Rank <span aria-hidden="true">&#8597;</span></button><button id="played-sort" class="history-sort" type="button" aria-label="Sort by date, oldest first">Played <span aria-hidden="true">&#8595;</span></button></div>
             <div id="match-list" class="match-list"></div>
           </div>

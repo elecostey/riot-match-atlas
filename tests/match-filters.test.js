@@ -7,6 +7,12 @@ import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
 import { buildType } from '../frontend/features/performance/performance.js';
+import { visibleRankLabel } from '../frontend/features/dashboard/overview.js';
+
+for (const tier of ['Master', 'Grandmaster', 'Challenger']) {
+  assert.equal(visibleRankLabel({ tier: tier.toUpperCase(), division: 'I' }), tier);
+}
+assert.equal(visibleRankLabel({ tier: 'DIAMOND', division: 'III' }), 'Diamond 3');
 
 assert.equal(buildType(['Black Cleaver', 'Aether Wisp']), 'AD');
 assert.equal(buildType(['Black Cleaver', 'Amplifying Tome', 'Faerie Charm']), 'AD');
@@ -327,7 +333,7 @@ async function run() {
   element('victory-filter').fire('change');
   expectHistory();
   assert.equal(element('history-filter-empty').hidden, false);
-  clearFilter('No results selected');
+  element('clear-insight-filters').fire('click');
   expectHistory('a', 'b', 'd');
 
   const rankSort = element('lobby-rank-sort');
@@ -342,7 +348,7 @@ async function run() {
   element('update-btn').fire('click');
   await flushUpdates();
   assert.equal(rankSort.hidden, true);
-  assert.equal(element('lobby-rank-control').hidden, true);
+  assert.equal(element('lobby-rank-filter').disabled, true);
   assert.equal(element('match-list').querySelectorAll('.lobby-rank-cell').length, 0);
   assert.equal(rank.value, '');
 
@@ -350,7 +356,7 @@ async function run() {
   element('update-btn').fire('click');
   await flushUpdates();
   assert.equal(rankSort.hidden, false);
-  assert.equal(element('lobby-rank-control').hidden, false);
+  assert.equal(element('lobby-rank-filter').disabled, false);
   rank.value = 'diamond+';
   rank.fire('change');
   expectHistory('a');

@@ -1,4 +1,5 @@
 // Shows the signed-in user's account and followed Riot profiles.
+// Refreshes active imports while Account settings is open.
 // Sends password changes and unfollows to the account routes.
 const byId = id => document.getElementById(id);
 
@@ -15,6 +16,47 @@ async function accountRequest(path, body) {
 }
 
 export function initializeAccount({ onProfilesChanged }) {
+  let importPoll;
+  let importRevision = 0;
+
+  async function loadImports(revision) {
+    const isCurrent = () => revision === importRevision && location.pathname === '/account';
+    if (!isCurrent()) return;
+    const status = byId('account-import-status');
+    const list = byId('account-import-list');
+    try {
+      const { imports } = await accountRequest('/api/account/imports');
+      if (!isCurrent()) return;
+      const rows = imports.map(profile => {
+        const row = document.createElement('li');
+        const identity = document.createElement('div');
+        identity.className = 'account-import-identity';
+        const spinner = document.createElement('span');
+        spinner.className = 'import-ribbon-icon account-import-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        const name = document.createElement('strong');
+        name.textContent = profile.name;
+        const progress = document.createElement('span');
+        progress.className = 'account-import-progress';
+        progress.textContent = profile.checked
+          ? `${profile.checked.toLocaleString()} ranked games checked · ${profile.saved.toLocaleString()} Senna matches saved`
+          : 'Checking recent ranked games…';
+        identity.append(spinner, name);
+        row.append(identity, progress);
+        return row;
+      });
+      list.replaceChildren(...rows);
+      list.hidden = !rows.length;
+      status.hidden = Boolean(rows.length);
+      status.textContent = rows.length ? '' : 'No imports in progress.';
+    } catch (error) {
+      if (!isCurrent()) return;
+      status.textContent = error.message || 'Could not load import progress.';
+      status.hidden = false;
+    }
+    if (isCurrent()) importPoll = setTimeout(() => loadImports(revision), 3000);
+  }
+
   async function loadAccount() {
     const account = await accountRequest('/api/account');
     byId('account-identity').textContent = account.email || account.username;
@@ -75,9 +117,13 @@ export function initializeAccount({ onProfilesChanged }) {
     }
   });
 
-  return () => loadAccount().catch(error => {
-    const status = byId('account-status');
-    status.textContent = error.message;
-    status.hidden = false;
-  });
+  return () => {
+    clearTimeout(importPoll);
+    void loadImports(++importRevision);
+    return loadAccount().catch(error => {
+      const status = byId('account-status');
+      status.textContent = error.message;
+      status.hidden = false;
+    });
+  };
 }

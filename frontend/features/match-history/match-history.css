@@ -1,15 +1,12 @@
-.history-panel{padding:0;overflow:visible}
-.history-header{padding:23px 26px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.history-header h3{font-size:19px}
-.history-header p{color:#8f9caf;font-size:11px;margin-top:6px}
+.history-panel{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
 .history-results{display:flex;flex-wrap:wrap;gap:8px 16px;color:#d9e0eb;font-size:12px}
 .history-results label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .history-results input{margin:0;accent-color:var(--gold)}
-.table-scroller{width:100%;overflow-x:auto}
+.table-scroller{width:100%;min-height:0;max-height:70dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#8e754a transparent}
 .history-cols,.match-row{display:grid;grid-template-columns:minmax(275px,2fr) minmax(115px,1fr) minmax(170px,1.65fr) minmax(110px,1fr) minmax(120px,1fr) minmax(110px,1fr);align-items:center;column-gap:15px;min-width:1030px}
 #lobby-rank-control[hidden],#lobby-rank-sort[hidden]{display:none}
 .table-scroller:has(#lobby-rank-sort[hidden]) :is(.history-cols,.match-row){grid-template-columns:minmax(275px,2fr) minmax(115px,1fr) minmax(170px,1.65fr) minmax(110px,1fr) minmax(110px,1fr);min-width:895px}
-.history-cols{padding:12px 26px;color:#8090a8;font-size:10px;font-weight:700;letter-spacing:.11em;background:#111827;border-top:1px solid #293445;border-bottom:1px solid #293445}
+.history-cols{position:sticky;top:0;z-index:1;padding:12px 26px;color:#8090a8;font-size:10px;font-weight:700;letter-spacing:.11em;background:#111827;border-bottom:1px solid #293445}
 .match-row{position:relative;padding:15px 26px;background:#131a27;border-bottom:1px solid #293343;transition:background .15s}
 .match-row:hover{background:#1a2433}
 .match-row::before{position:absolute;content:'';height:100%;width:3px;left:0;top:0;background:var(--green)}
@@ -31,10 +28,6 @@
 .history-filters{display:flex;flex-wrap:wrap;gap:12px;padding:0 clamp(17px,3vw,26px) 16px}
 .history-filters .input-wrap{width:min(100%,210px);gap:6px}
 .history-filters select,.history-filters input{height:38px}
-.history-header-filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 16px}
-.history-header-filters .history-results{min-height:38px;align-items:center}
-.history-header-filters .input-wrap{width:176px;gap:6px}
-.history-header-filters select{height:38px}
 .matchup-portraits{display:grid;gap:8px}
 .matchup-team{display:grid;gap:5px}
 .matchup-team-label{font-size:10px;font-weight:700;color:#aeb8c9;white-space:nowrap}
@@ -49,7 +42,6 @@
 .history-sort:disabled{cursor:default}
 .history-sort:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:630px){
-  .history-header{padding:20px 17px;align-items:flex-start;flex-direction:column}
   .history-cols{padding-left:17px;padding-right:17px}
   .match-row{padding-left:17px;padding-right:17px}
   .history-actions{flex-direction:column;align-items:stretch;padding:16px}

@@ -42,7 +42,10 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif}
 .input-wrap input:focus,.input-wrap select:focus{border-color:var(--gold);box-shadow:0 0 0 3px #e6c58a1b}
 .input-wrap input[type=date]{color-scheme:dark}
 .secondary-btn,.outline-btn{min-height:40px;border:1px solid #394456;border-radius:7px;background:#18202e;color:#d9e1ec;padding:0 17px;font-weight:600;font-size:12px;transition:background .15s,border-color .15s}
-.secondary-btn:hover:not(:disabled),.outline-btn:hover:not(:disabled){background:#242e3f;border-color:#8899ad}
+.secondary-btn:hover:not(:disabled,.setup-primary),.outline-btn:hover:not(:disabled,.setup-primary){background:#242e3f;border-color:#8899ad}
+.setup-primary,.welcome-primary{transition:filter .18s ease-in-out}
+.setup-primary:hover:not(:disabled),.welcome-primary:hover{filter:brightness(1.08)}
+@media(prefers-reduced-motion:reduce){.setup-primary,.welcome-primary{transition:none}}
 .outline-btn{background:transparent;color:var(--gold);border-color:#766448}
 .footer{border-top:1px solid #202939;margin-top:67px;padding:25px 0 36px;color:#69788f;display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:10px}
 @media(max-width:630px){
