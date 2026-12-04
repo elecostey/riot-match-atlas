@@ -78,7 +78,7 @@
 .build-items thead{position:sticky;top:0;z-index:1;background:#131a27}
 .build-items th,.build-items td{padding:7px;border-bottom:1px solid #283344}
 .build-items thead th{font-size:11px;font-weight:400}
-.build-items td,.build-items thead th:not(:first-child){text-align:right;white-space:nowrap}
+.build-items td,.build-items thead th:nth-child(n+3){text-align:right;white-space:nowrap}
 .build-item-name{display:flex;align-items:center;gap:8px}
 .build-items tbody :is(th,td):first-child{white-space:normal;overflow-wrap:anywhere}
 .build-breakdown-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}

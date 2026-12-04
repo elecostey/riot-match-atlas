@@ -1,7 +1,8 @@
 // Simulates filter changes using saved match examples.
 // Checks the match list, summary cards, and boots table after those changes.
 // Also checks that switching tabs keeps filters and that rank sorting works.
-// Checks that saved draft links restore picks and the Recall tab opens.
+// Uses the shared router to open saved drafts and the dashboard.
+// Checks account switching and background import progress.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
@@ -68,9 +69,21 @@ class Element {
   get childElementCount() { return this.children.length; }
   get selectedOptions() { return this.children.filter(option => option.value === this.value); }
   setAttribute(name, value) { this.attributes.set(name, value); }
+  getAttribute(name) { return this.attributes.get(name) ?? null; }
   removeAttribute(name) { this.attributes.delete(name); }
   focus() {}
-  append(...children) { this.children.push(...children); }
+  blur() {}
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  after(node) { node.parentElement = this.parentElement; }
+  insertAdjacentHTML() {}
+  append(...children) {
+    for (const child of children) {
+      const node = typeof child === 'string' ? new Element(child) : child;
+      node.parentElement = this;
+      this.children.push(node);
+    }
+  }
   appendChild(child) { this.append(child); }
   replaceChildren(...children) { this.children = children; }
   addEventListener(type, callback) {
@@ -80,8 +93,12 @@ class Element {
   fire(type, details = {}) {
     for (const listener of this.listeners.get(type) ?? []) listener({ preventDefault() {}, ...details });
   }
-  querySelector() { return { parentElement: new Element() }; }
+  querySelector(selector) {
+    if (this === element('site-header')) return element(selector.replace(/^#/, ''));
+    return { parentElement: new Element() };
+  }
   querySelectorAll(selector) {
+    if (this === element('site-header') && selector === '[data-follow]') return [element('add-account')];
     if (!selector.startsWith('.')) return [];
     const children = this.children.filter(child => child instanceof Element);
     return children.flatMap(child => [
@@ -154,6 +171,7 @@ const tabs = new Map(['item', 'secondary'].map(group => [group,
   }),
 ]));
 const document = {
+  addEventListener() {},
   getElementById: element,
   createElement: () => {
     const node = new Element();
@@ -161,7 +179,14 @@ const document = {
     return node;
   },
   createTextNode: value => new Element(value),
-  querySelectorAll: selector => selector === '[data-item-category]' ? tabs.get('item') : tabs.get('secondary'),
+  querySelectorAll(selector) {
+    if (selector === 'main[data-page]') return ['/', '/draft', '/account'].map(page => {
+      const screen = element(page);
+      screen.dataset.page = page;
+      return screen;
+    });
+    return selector === '[data-item-category]' ? tabs.get('item') : tabs.get('secondary');
+  },
 };
 function Option(label, value) {
   return Object.assign(new Element(label), { value });
@@ -178,11 +203,15 @@ const accountSetup = {
 };
 async function fetchFixture(url) {
   requests.push(url);
-  if (url === '/api/matches?all=1') return {
-    ok: true, json: async () => ({ matches: dashboardMatches, setup: accountSetup }),
+  if (url.startsWith('/api/matches?all=1')) return {
+    ok: true, json: async () => ({ matches: dashboardMatches, setup: {
+      ...accountSetup, accountId: new URL(url, 'http://localhost').searchParams.get('account') ?? 'default',
+    } }),
   };
-  if (url === '/api/matches/refresh') return { ok: true, json: async () => ({ saved: 0 }) };
-  if (url === '/api/rank') return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
+  if (url === '/api/setup') return { ok: true, json: async () => accountSetup };
+  if (url === '/api/matches/refresh') return { ok: true, json: async () => ({ phase: 'complete', saved: 0 }) };
+  if (url.startsWith('/api/rank')) return { ok: true, json: async () => ({ ranked: true, tier: 'DIAMOND', division: 'III', lp: 58 }) };
+  if (url.startsWith('/api/profile-icon') || url.endsWith('/api/versions.json')) return { ok: false };
   if (url.endsWith('/realms/euw.json')) return { ok: true, json: async () => ({ n: { champion: '16.23.1', item: '16.23.1' } }) };
   if (url.endsWith('/champion.json')) return { ok: true, json: async () => ({ data: draftChampions }) };
   if (url.endsWith('/item.json')) return { ok: true, json: async () => ({ data: catalog }) };
@@ -192,12 +221,6 @@ async function fetchFixture(url) {
 
 const requests = [];
 const flushUpdates = () => new Promise(resolve => setImmediate(resolve));
-async function loadPage(file) {
-  const markup = readFileSync(new URL(file, frontendDir), 'utf8');
-  const [, entry] = markup.match(/<script type="module" src="\/([^"]+)"/);
-  await import(new URL(entry, frontendDir));
-  await flushUpdates();
-}
 function expectHistory(...ids) {
   assert.deepEqual(element('match-list').children.map(row => row.title), ids);
 }
@@ -215,6 +238,9 @@ function clearFilter(label) {
 }
 
 async function run() {
+  for (const id of ['lobby-rank', 'ally-adc', 'opponent-adc', 'opponent', 'ally-team', 'enemy-team']) {
+    element(id + '-control').append(element(id + '-filter'));
+  }
   const rank = element('lobby-rank-filter');
   rank.append(new Option('All Ranks', ''), new Option('Master+', 'master+'), new Option('Diamond+', 'diamond+'));
   element('victory-filter').checked = true;
@@ -230,10 +256,13 @@ async function run() {
     replacedUrls.push(url.href);
     location.href = url.href;
   } };
-  Object.assign(globalThis, { document, Option, fetch: fetchFixture, location, history });
-  await loadPage('draft.html');
+  history.pushState = history.replaceState;
+  const window = new Element();
+  Object.assign(globalThis, { document, Option, fetch: fetchFixture, location, history, window });
+  await import('../frontend/app.js');
+  await flushUpdates();
   assert.ok(requests.some(url => url.endsWith('/realms/euw.json')));
-  assert.ok(requests.every(url => !url.startsWith('/api/')));
+  assert.ok(requests.every(url => !url.startsWith('/api/matches')));
   const { readDraftPicks, saveDraftPicks } = await import('../frontend/features/draft-advisor/draft-advisor-view.js');
   const champions = { ...draftChampions, Leona: { name: 'Leona' } };
   const draftUrl = new URL('http://localhost/?view=test');
@@ -260,8 +289,12 @@ async function run() {
   assert.equal(element('recall-result').hidden, true);
   requests.length = 0;
   location.href = 'http://localhost/';
-  await loadPage('index.html');
+  window.fire('popstate');
+  await flushUpdates();
   assert.ok(requests.includes('/api/matches?all=1'));
+  assert.equal(requests.filter(url => url === '/api/matches/refresh').length, 1,
+    'Opening the dashboard checks for new matches once');
+  assert.match(element('notice').textContent, /up to date/);
   assert.ok(requests.every(url => !url.endsWith('/realms/euw.json')));
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
   element('played-sort').fire('click');
@@ -285,12 +318,13 @@ async function run() {
   expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'i');
 
   const cards = element('build-win-rates').querySelectorAll('.build-items-trigger');
-  assert.deepEqual(cards.map(card => card.textContent), ['Healer', 'Defensive Healer']);
+  assert.deepEqual(cards.map(card => card.textContent).sort(), ['Defensive Healer', 'Healer']);
   rank.value = 'master+';
   rank.fire('change');
   const masterCards = element('build-win-rates').querySelectorAll('.build-items-trigger');
-  assert.deepEqual(masterCards.map(card => card.textContent), ['Healer', 'Defensive Healer']);
-  assert.equal(masterCards[0].disabled, true, 'Keep a played build visible when the filter has no games for it');
+  assert.deepEqual(masterCards.map(card => card.textContent).sort(), ['Defensive Healer', 'Healer']);
+  assert.equal(masterCards.find(card => card.textContent === 'Healer').disabled, true,
+    'Keep a played build visible when the filter has no games for it');
   rank.value = 'diamond+';
   rank.fire('change');
   const restoredCards = element('build-win-rates').querySelectorAll('.build-items-trigger');
@@ -335,15 +369,15 @@ async function run() {
   expectHistory();
   assert.equal(element('history-filter-empty').hidden, false);
   element('clear-insight-filters').fire('click');
-  expectHistory('a', 'b', 'd');
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
 
   const rankSort = element('lobby-rank-sort');
   rankSort.fire('click');
-  expectHistory('b', 'd', 'a');
+  expectHistory('b', 'd', 'c', 'f', 'e', 'h', 'i', 'a', 'g');
   rankSort.fire('click');
-  expectHistory('a', 'd', 'b');
+  expectHistory('g', 'a', 'e', 'h', 'i', 'c', 'f', 'd', 'b');
   rankSort.fire('click');
-  expectHistory('a', 'b', 'd');
+  expectHistory('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i');
 
   dashboardMatches = matches.map(match => ({ ...match, importedLobbyRank: null }));
   element('update-btn').fire('click');
@@ -362,8 +396,10 @@ async function run() {
   rank.fire('change');
   expectHistory('a');
   const accountPicker = element('account-picker');
-  assert.equal(accountPicker.hidden, false);
-  assert.deepEqual(accountPicker.children.map(option => option.value), ['default', 'second']);
+  assert.equal(element('.header-profile').hidden, false);
+  accountPicker.fire('click');
+  const accountOptions = element('.header-profile-options').children;
+  assert.deepEqual(accountOptions.map(option => option.children[1].firstElementChild.textContent), ['First', 'Second']);
   element('add-account').fire('click');
   assert.equal(element('account-setup').hidden, false);
   assert.equal(element('setup-account-fields').hidden, false);
@@ -372,8 +408,8 @@ async function run() {
   ]);
   element('cancel-account').fire('click');
   assert.equal(element('account-setup').hidden, true);
-  accountPicker.value = 'second';
-  accountPicker.fire('change');
+  accountOptions[1].fire('click');
+  await flushUpdates();
   assert.equal(location.searchParams.get('account'), 'second');
   element('add-account').fire('click');
   const importStatus = {
@@ -392,13 +428,13 @@ async function run() {
   try {
     element('setup-form').fire('submit');
     await flushUpdates();
-    assert.equal(new URL(replacedUrls.at(-1)).searchParams.get('account'), 'third');
-    assert.equal(element('account-setup').hidden, false);
-    assert.equal(element('setup-account-fields').disabled, true);
-    assert.match(element('setup-status').textContent, /6 ranked games checked/);
+    assert.equal(location.searchParams.get('account'), 'second');
+    assert.equal(element('account-setup').hidden, true);
+    assert.equal(element('import-ribbon').hidden, false);
+    assert.match(element('import-ribbon-status').textContent, /6 ranked games checked/);
     importStatus.checked = 7;
     await pollImport();
-    assert.match(element('setup-status').textContent, /7 ranked games checked/);
+    assert.match(element('import-ribbon-status').textContent, /7 ranked games checked/);
   } finally {
     globalThis.setTimeout = originalSetTimeout;
     globalThis.fetch = fetchFixture;
