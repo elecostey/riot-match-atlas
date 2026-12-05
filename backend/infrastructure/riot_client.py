@@ -30,6 +30,12 @@ def get_region(platform: str) -> str:
         raise ApiError(400, "Unsupported server region.") from exc
 
 
+def get_account_region(platform: str) -> str:
+    """Account-v1 uses Asia for platforms whose match history uses SEA."""
+    region = get_region(platform)
+    return "asia" if region == "sea" else region
+
+
 def pace_request() -> None:
     """Globally space upstream requests, including concurrent browser requests."""
     global _next_request_at
@@ -74,7 +80,7 @@ def riot_get(cluster: str, endpoint: str, params: dict | None = None):
                 time.sleep(1.5 * (attempt + 1))
                 continue
             if status in (401, 403):
-                raise ApiError(502, "Riot rejected the API key. Renew it in the Riot Developer Portal and restart the server.") from exc
+                raise ApiError(502, f"Riot denied this request ({status}). Try again later or contact support if it keeps happening.") from exc
             if status == 404:
                 raise ApiError(404, "Riot could not find the requested match data. Check the game server.") from exc
             if status == 429:

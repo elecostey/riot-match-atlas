@@ -45,6 +45,7 @@ function icon(name) {
 
 export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount } = {}) {
   const header = document.getElementById('site-header');
+  const importRibbon = document.getElementById('import-ribbon');
   header.innerHTML = `
     <a class="brand" href="/" aria-label="Senna Lab home">
       <span class="brand-symbol" aria-hidden="true">&#9672;</span>
@@ -54,6 +55,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
       <a href="/" data-page="/">Dashboard</a>
       <a href="/draft" data-page="/draft">Draft Advisor</a>
     </nav>
+    <div class="header-import-slot"></div>
     <div class="site-header-account">
       <span id="account-name" hidden></span>
       <div class="header-profile" hidden>
@@ -73,6 +75,7 @@ export function createSiteHeader({ featuredName, onSelectAccount, onAddAccount }
       </div>
       <span class="site-header-error" role="status" hidden></span>
     </div>`;
+  if (importRibbon) header.querySelector('.header-import-slot').append(importRibbon);
   const navigation = header.querySelector('.page-nav');
   const links = [...header.querySelectorAll('a[data-page]')];
   const accountName = header.querySelector('#account-name');

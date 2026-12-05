@@ -500,6 +500,7 @@ async function run() {
     assert.equal(location.searchParams.get('account'), 'second');
     assert.equal(element('account-setup').hidden, true);
     assert.equal(element('import-ribbon').hidden, false);
+    assert.equal(element('import-ribbon-action').hidden, true);
     assert.match(element('import-ribbon-status').textContent, /6 ranked games checked/);
     importStatus.checked = 7;
     await pollImport();

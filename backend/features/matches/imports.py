@@ -75,7 +75,7 @@ def lookup_name(account_id, *, owner=None):
     try:
         account = get_account(account_id)
         path = f"/riot/account/v1/accounts/by-puuid/{quote(account.puuid, safe='')}"
-        result = riot_client.riot_get(riot_client.get_region(account.platform), path)
+        result = riot_client.riot_get(riot_client.get_account_region(account.platform), path)
         if isinstance(result, dict) and result.get("gameName") and result.get("tagLine"):
             account_registry.save_account(account_id, {
                 "puuid": account.puuid, "platform": account.platform,
@@ -131,7 +131,7 @@ def resolve_riot_id(riot_id, platform):
         raise riot_client.ApiError(400, "Enter your Riot ID as GameName#TagLine.")
     if not isinstance(platform, str):
         raise riot_client.ApiError(400, "Choose a server region.")
-    cluster = riot_client.get_region(platform)
+    cluster = riot_client.get_account_region(platform)
     path = f"/riot/account/v1/accounts/by-riot-id/{quote(game_name, safe='')}/{quote(tag, safe='')}"
     try:
         result = riot_client.riot_get(cluster, path)

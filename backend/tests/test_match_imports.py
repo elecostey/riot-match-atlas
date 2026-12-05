@@ -16,6 +16,12 @@ from backend.features.matches import repository, sync, imports as setup
 
 
 class TestMatchSetup(unittest.TestCase):
+    def test_oceania_account_lookup_uses_asia(self):
+        with patch.object(riot_client, "riot_get", return_value={"puuid": "player"}) as lookup:
+            setup.resolve_riot_id("Player#OC", "OC1")
+        lookup.assert_called_once_with("asia", "/riot/account/v1/accounts/by-riot-id/Player/OC")
+        self.assertEqual(riot_client.get_region("OC1"), "sea")
+
     def test_active_imports_only_include_followed_profiles_visible_to_owner(self):
         profiles = [{"id": name, "name": name, "platform": "EUW1"}
                     for name in ("active", "other-owner", "update", "finished")]

@@ -199,24 +199,27 @@ export function initializeDashboard(sharedHeader) {
   }
 
   function renderImportRibbon() {
-    const { name, status, collapsed } = backgroundImport;
+    const { name, status } = backgroundImport;
     const failed = status.phase === 'error';
     const complete = status.ready && !failed;
-    importRibbon.hidden = collapsed;
+    importRibbon.hidden = false;
     importRibbon.dataset.state = failed ? 'error' : complete ? 'ready' : 'running';
-    byId('import-ribbon-title').textContent = failed ? `Import interrupted for ${name}`
+    const title = byId('import-ribbon-title');
+    title.textContent = failed ? `Import interrupted for ${name}`
       : complete ? `${name} is ready` : `Importing ${name}`;
+    title.title = title.textContent;
     const detail = byId('import-ribbon-status');
     detail.textContent = failed ? status.error || 'Open the profile to continue.'
       : complete ? 'Match history is ready to view.'
         : status.checked ? `${int(status.checked)} ranked games checked · ${int(status.saved)} Senna matches saved`
           : 'Checking recent ranked games…';
-    importAction.textContent = failed || complete ? 'View profile' : 'Hide';
+    detail.title = detail.textContent;
+    importAction.hidden = !failed && !complete;
   }
 
   function watchImport(status, fallbackName) {
     const name = status.accounts?.find(account => account.id === status.accountId)?.name || fallbackName;
-    const job = { name, status, collapsed: false };
+    const job = { name, status };
     backgroundImport = job;
     renderImportRibbon();
     if (!status.ready && status.phase !== 'error') setTimeout(() => pollBackgroundImport(job), 1500);
@@ -230,7 +233,6 @@ export function initializeDashboard(sharedHeader) {
       if (backgroundImport !== job) return;
       job.status = status;
       if (status.ready || status.phase === 'error') {
-        job.collapsed = false;
         if (isVisible() && currentSetup) {
           currentSetup = { ...currentSetup, accounts: status.accounts };
           renderAccounts(currentSetup);
@@ -240,7 +242,6 @@ export function initializeDashboard(sharedHeader) {
       }
       if (status.phase !== 'starting' && status.phase !== 'importing') {
         job.status = { ...status, phase: 'error' };
-        job.collapsed = false;
         renderImportRibbon();
         return;
       }
@@ -258,10 +259,7 @@ export function initializeDashboard(sharedHeader) {
       importRibbon.hidden = true;
       if (isVisible()) switchAccount(status.accountId, 'pushState', true);
       else location.assign('/?' + new URLSearchParams({ account: status.accountId }));
-      return;
     }
-    backgroundImport.collapsed = true;
-    renderImportRibbon();
   });
 
   setupForm.addEventListener('submit', async event => {

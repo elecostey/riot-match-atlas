@@ -143,21 +143,35 @@ h1 span{color:var(--gold)}
 
 #import-ribbon-action:hover { text-decoration: underline; }
 #import-ribbon-action:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.header-import-slot { display: contents; }
+.topbar .import-ribbon {
+  flex: 0 1 360px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0 0 0 auto;
+  padding: 5px 10px;
+  gap: 8px;
+  font-size: 11px;
+}
+.topbar:has(.import-ribbon:not([hidden])) .site-header-account { margin-inline-start: 0; }
+.topbar .import-ribbon-icon { flex-basis: 16px; height: 16px; line-height: 12px; }
+.topbar .import-ribbon-copy { display: grid; gap: 1px; border: 0; padding: 0; }
+.topbar .import-ribbon-copy > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.topbar #import-ribbon-status::before { content: none; }
+.topbar #import-ribbon-action { padding-inline-start: 8px; }
+@media (max-width: 760px) {
+  .topbar .import-ribbon { order: 1; flex-basis: 100%; }
+}
 .shell:has(> .dashboard-page:not([hidden])) {
   width: min(1500px, calc(100% - 64px));
 }
 
 .shell:has(> .dashboard-page:not([hidden])) {
   --dashboard-header-height: 68px;
-  --dashboard-ribbon-height: 0px;
 }
 
 .shell:has(> .dashboard-page:not([hidden])) > .topbar {
   height: var(--dashboard-header-height);
-}
-
-.shell:has(> .import-ribbon:not([hidden])) {
-  --dashboard-ribbon-height: 74px;
 }
 
 .dashboard-page {
@@ -630,7 +644,7 @@ h1 span{color:var(--gold)}
 @media (min-width: 1221px) {
   .dashboard-page:not(:has(#dashboard-history-toggle[aria-expanded="true"], > .results[hidden])) {
     /* Keep the same usable table height once the viewport drops below 750px. */
-    height: calc(max(750px, 100dvh) - var(--dashboard-header-height) - var(--dashboard-ribbon-height) - 16px);
+    height: calc(max(750px, 100dvh) - var(--dashboard-header-height) - 16px);
     grid-template-rows: auto auto minmax(150px, 1fr);
   }
 
@@ -648,7 +662,7 @@ h1 span{color:var(--gold)}
   .dashboard-page:has(#dashboard-history-toggle[aria-expanded="true"]) {
     --history-bottom-gap: 16px;
     --dashboard-top-padding: 24px;
-    --history-height: calc(100dvh - var(--dashboard-header-height) - var(--dashboard-ribbon-height) - var(--history-bottom-gap));
+    --history-height: calc(100dvh - var(--dashboard-header-height) - var(--history-bottom-gap));
     --insight-height: calc(var(--history-height) - var(--dashboard-top-padding));
     height: var(--history-height);
     padding-top: var(--dashboard-top-padding);
