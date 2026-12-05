@@ -81,9 +81,12 @@ function compositionTraits(roster, weightByRole) {
   const frontline = count(({ traits }) => traits.includes('frontline'));
   const tankCount = count(({ id }) => tanks.has(id));
   const physical = draftDamageEstimate(profiles, weightByRole);
-  const protection = ['allyHealing', 'allyShielding', 'selfHealing', 'selfShielding']
+  const protection = ['allyHealing', 'allyShielding', 'selfHealing']
     .flatMap(trait => draftProtection(profiles, trait));
-  const reliableSustain = new Set(protection.filter(({ tier }) => tier !== 'situational').map(({ id }) => id));
+  // Personal shields help a champion stay alive but cannot supply the strong
+  // sustain needed to qualify the team on their own.
+  const reliableSustain = new Set([...protection, ...draftProtection(profiles, 'selfShielding')]
+    .filter(({ tier }) => tier !== 'situational').map(({ id }) => id));
   const strongSustain = new Set(protection.filter(({ tier }) => tier === 'strong').map(({ id }) => id));
 
   const qualifies = [

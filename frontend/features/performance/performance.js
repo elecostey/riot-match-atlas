@@ -170,13 +170,30 @@ function buildRecordTracking(key) {
 
 const coreItemCounts = { 'first-item': 1, core: 2, 'three-core': 3, 'full-build': 4 };
 
+function firstCompletedItem(match, catalog) {
+  // Core purchases omit boots. Compare them with the saved final-slot boot times.
+  const firstCore = match.completedItemPurchases?.[0];
+  if (!Array.isArray(match.completedItemPurchases)) return undefined;
+  let first = firstCore;
+  for (const [slot, id] of match.items.entries()) {
+    const timestamp = match.itemCompletionMs?.[slot];
+    if (slot === 6 || !Number.isFinite(timestamp) || !catalog?.[id]?.tags?.includes('Boots')
+      || !isCompletedItem(id, catalog)) continue;
+    if (!first || (Number.isFinite(first.timestamp) && timestamp < first.timestamp)) {
+      first = { id, name: catalog[id].name ?? match.itemNames[slot] ?? `Item #${id}`, timestamp };
+    }
+  }
+  return first;
+}
+
 function buildItemRecords(matches, catalogs, supportScores) {
   const items = new Map();
   for (const match of matches) {
     const patch = itemPatch(match);
     const catalog = catalogs.get(patch);
     for (const [category, count] of Object.entries(coreItemCounts)) {
-      const core = match.completedItemPurchases?.slice(0, count);
+      const first = category === 'first-item' ? firstCompletedItem(match, catalog) : null;
+      const core = category === 'first-item' ? (first ? [first] : []) : match.completedItemPurchases?.slice(0, count);
       if (core?.length !== count) continue;
       const key = `${category}:${core.map(item => item.id).join(':')}`;
       if (!items.has(key)) {

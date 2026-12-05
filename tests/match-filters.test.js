@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
 import { allyCompositionTraits, enemyCompositionTraits } from '../frontend/features/match-filters/team-composition.js';
-import { buildType } from '../frontend/features/performance/performance.js';
+import { buildItemRecords, buildType } from '../frontend/features/performance/performance.js';
 import { visibleRankLabel } from '../frontend/features/dashboard/overview.js';
 
 for (const tier of ['Master', 'Grandmaster', 'Challenger']) {
@@ -146,6 +146,16 @@ const matches = [
   match('h', 'Diamond 3', true, 6620, 3009, 3869, 8214, 'Leona'),
   match('i', 'Diamond 3', true, 6617, 3009, 3870, 8214, 'Nami', false),
 ];
+const bootsFirst = {
+  ...matches[0],
+  completedItemPurchases: [{ id: 6620, name: names[6620], timestamp: 200 }, matches[0].completedItemPurchases[1]],
+  itemCompletionMs: [200, 300, 100, 50],
+};
+const bootsLater = { ...bootsFirst, matchId: 'boots-later', win: false, itemCompletionMs: [200, 300, 250, 50] };
+const openerRecords = buildItemRecords([bootsFirst, bootsLater], new Map([['16.23', catalog]]), new Map());
+assert.equal(openerRecords.find(row => row.combinationKey === 'first-item:3009')?.wins, 1);
+assert.equal(openerRecords.find(row => row.combinationKey === 'first-item:6620')?.games, 1);
+assert.equal(openerRecords.find(row => row.combinationKey === 'core:6620:3109')?.games, 2);
 for (const [index, fixture] of supportFixtures.slice(0, 2).entries()) {
   matches[index] = { ...fixture.match, ...matches[index] };
 }
@@ -163,6 +173,14 @@ assert.ok(enemyCompositionTraits(matches[0]).includes('Tank-heavy'));
 assert.ok(enemyCompositionTraits(matches[7]).includes('Tank-heavy'));
 assert.ok(!enemyCompositionTraits(matches[7]).includes('AD-heavy'));
 assert.deepEqual(enemyCompositionTraits({ enemyChampions: ['Jinx'] }), []);
+for (const [enemyChampions, qualifies] of [
+  [['Renekton', 'Ambessa', 'Annie', 'Vayne', 'Nautilus'], false],
+  [['Sion', 'Poppy', 'Viktor', 'Vayne', 'Nautilus'], false],
+  [['DrMundo', 'Warwick', 'Viktor', 'Vayne', 'Nautilus'], true],
+  [['Renekton', 'Poppy', 'Viktor', 'Vayne', 'Soraka'], true],
+]) {
+  assert.equal(enemyCompositionTraits({ enemyChampions }).includes('Sustain-heavy'), qualifies, enemyChampions.join(', '));
+}
 for (const [enemyChampions, qualifies] of [
   [['Jayce', 'Naafiri', 'Brand', 'Ezreal', 'Bard'], false],
   [['Ornn', 'Zac', 'Viktor', 'Ezreal', 'Leona'], true],
