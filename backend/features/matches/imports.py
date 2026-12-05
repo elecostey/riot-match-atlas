@@ -21,7 +21,7 @@ _progress = {}
 
 
 def active_imports(owner):
-    """Return progress for the profiles followed by this signed-in account."""
+    """Return active and resumable imports for profiles this account follows."""
     jobs = []
     for profile in list_accounts(owner=owner):
         progress = _progress.get(profile["id"], {})
@@ -29,8 +29,13 @@ def active_imports(owner):
                 and not progress.get("update")
                 and progress.get("follow_owner", owner) == owner):
             jobs.append({
-                **profile, "checked": progress.get("checked", 0), "saved": progress.get("saved", 0),
+                **profile, "phase": "importing", "checked": progress.get("checked", 0),
+                "saved": progress.get("saved", 0),
             })
+        else:
+            saved = account_registry.read_account(profile["id"])
+            if saved.get("puuid") and not saved.get("complete"):
+                jobs.append({**profile, "phase": "interrupted"})
     return jobs
 
 

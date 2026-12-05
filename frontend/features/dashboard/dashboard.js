@@ -74,6 +74,7 @@ export function initializeDashboard(sharedHeader) {
     lookedUpName = false;
     header.setAddDisabled(true);
     setupPanel.hidden = true;
+    byId('interrupted-import').hidden = true;
     results.hidden = true;
     updateButton.hidden = true;
     updateButton.textContent = 'Update';
@@ -159,7 +160,9 @@ export function initializeDashboard(sharedHeader) {
     renderAccounts(status);
     const running = !adding && !status.ready && !status.update
       && (status.phase === 'starting' || status.phase === 'importing');
-    setupPanel.hidden = !adding && (status.ready || running);
+    const interrupted = !adding && status.configured && !status.ready && !running && !status.update;
+    byId('interrupted-import').hidden = !interrupted;
+    setupPanel.hidden = !adding && (status.ready || running || interrupted);
     results.hidden = !status.ready || (state.loading && !state.complete);
     updateButton.hidden = !status.ready;
     cancelAccount.hidden = !adding;
@@ -182,15 +185,9 @@ export function initializeDashboard(sharedHeader) {
       }
       setupPlatform.value = status.platform;
     }
-    const configured = !adding && status.configured;
-    setupFields.disabled = configured;
-    if (configured) {
-      const account = status.accounts?.find(account => account.id === status.accountId);
-      if (account && account.name.includes('#')) byId('setup-riot-id').value = account.name;
-      setupPlatform.value = status.platform;
-    }
+    setupFields.disabled = false;
     setupSubmit.disabled = !status.keyConfigured;
-    setupSubmit.textContent = configured ? 'Continue import' : 'Add profile';
+    setupSubmit.textContent = 'Add profile';
     setupStatus.textContent = (!adding && status.error) || (!status.keyConfigured
       ? 'Set RIOT_API_KEY in .env and restart the server.'
       : '');
@@ -204,6 +201,7 @@ export function initializeDashboard(sharedHeader) {
     const complete = status.ready && !failed;
     importRibbon.hidden = false;
     importRibbon.dataset.state = failed ? 'error' : complete ? 'ready' : 'running';
+    renderUpdateAvailability();
     const title = byId('import-ribbon-title');
     title.textContent = failed ? `Import interrupted for ${name}`
       : complete ? `${name} is ready` : `Importing ${name}`;
@@ -215,11 +213,12 @@ export function initializeDashboard(sharedHeader) {
           : 'Checking recent ranked games…';
     detail.title = detail.textContent;
     importAction.hidden = !failed && !complete;
+    importAction.textContent = failed ? 'Account settings' : 'View profile';
   }
 
-  function watchImport(status, fallbackName) {
+  function watchImport(status, fallbackName, resumedFromDashboard = false) {
     const name = status.accounts?.find(account => account.id === status.accountId)?.name || fallbackName;
-    const job = { name, status };
+    const job = { name, status, resumedFromDashboard };
     backgroundImport = job;
     renderImportRibbon();
     if (!status.ready && status.phase !== 'error') setTimeout(() => pollBackgroundImport(job), 1500);
@@ -232,6 +231,10 @@ export function initializeDashboard(sharedHeader) {
       const status = await response.json();
       if (backgroundImport !== job) return;
       job.status = status;
+      if (job.resumedFromDashboard && isVisible() && accountId === status.accountId
+          && (status.ready || !['starting', 'importing'].includes(status.phase))) {
+        await load();
+      }
       if (status.ready || status.phase === 'error') {
         if (isVisible() && currentSetup) {
           currentSetup = { ...currentSetup, accounts: status.accounts };
@@ -255,10 +258,39 @@ export function initializeDashboard(sharedHeader) {
 
   importAction.addEventListener('click', () => {
     const { status } = backgroundImport;
-    if (status.ready || status.phase === 'error') {
+    if (status.phase === 'error') {
+      location.assign('/account');
+    } else if (status.ready) {
       importRibbon.hidden = true;
       if (isVisible()) switchAccount(status.accountId, 'pushState', true);
       else location.assign('/?' + new URLSearchParams({ account: status.accountId }));
+    }
+  });
+
+  const continueImport = byId('continue-profile-import');
+  continueImport.addEventListener('click', async () => {
+    const revision = accountRevision;
+    const message = byId('continue-profile-import-status');
+    continueImport.disabled = true;
+    message.textContent = '';
+    try {
+      const response = await fetch('/api/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'setup' },
+        body: JSON.stringify({ account: currentSetup.accountId }),
+      });
+      const status = await response.json();
+      if (revision !== accountRevision) return;
+      if (!response.ok) throw new Error(status.error);
+      if (status.ready) await load();
+      else {
+        watchImport(status, 'Riot profile', true);
+        showSetup(status);
+      }
+    } catch (error) {
+      if (revision === accountRevision) message.textContent = error.message || 'Could not continue the import.';
+    } finally {
+      continueImport.disabled = false;
     }
   });
 
@@ -334,9 +366,22 @@ export function initializeDashboard(sharedHeader) {
     notice.hidden = !message;
   }
 
+  function renderUpdateAvailability() {
+    const importing = importRibbon.dataset.state === 'running';
+    const control = byId('update-control');
+    updateButton.disabled = state.loading || state.updating || importing;
+    if (importing) {
+      control.title = 'Update is available once the import finishes.';
+      control.tabIndex = 0;
+    } else {
+      control.removeAttribute('title');
+      control.removeAttribute('tabindex');
+    }
+  }
+
   function setLoading(loading) {
     state.loading = loading;
-    updateButton.disabled = loading || state.updating;
+    renderUpdateAvailability();
     matchHistory.updateSortControls();
     resumeButton.hidden = loading || state.complete;
   }
@@ -362,6 +407,8 @@ export function initializeDashboard(sharedHeader) {
       noticeTimer = setTimeout(() => setNotice(''), 5000);
     } else if (status.phase === 'error') {
       setNotice(status.error, 'error');
+    } else if (status.phase === 'idle') {
+      setNotice('');
     }
   }
 
@@ -527,26 +574,53 @@ export function initializeDashboard(sharedHeader) {
     if (initialCheckPending) {
       initialCheckPending = false;
       if (!featured && isVisible() && !adding && currentSetup?.ready && currentSetup.keyConfigured) {
-        void checkForNewMatches();
+        void checkForNewMatches({ automatic: true });
       }
     }
     return true;
   }
 
   resumeButton.addEventListener('click', load);
-  async function checkForNewMatches() {
-    if (state.loading || state.updating) return;
+  async function restoreRunningImport(revision) {
+    try {
+      const response = await fetch('/api/account/imports');
+      if (!response.ok) return false;
+      const { imports } = await response.json();
+      if (revision !== accountRevision) return false;
+      const active = imports.find(profile => profile.phase === 'importing');
+      if (!active) return false;
+      if (backgroundImport?.status.accountId !== active.id || importRibbon.dataset.state !== 'running') {
+        watchImport({ ...active, accountId: active.id }, active.name, active.id === accountId);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function checkForNewMatches({ automatic = false } = {}) {
+    if (state.loading || state.updating || importRibbon.dataset.state === 'running') return;
     state.updating = true;
     const revision = accountRevision;
     setLoading(false);
-    setNotice('Checking for new matches…', 'loading');
+    if (!automatic) setNotice('Checking for new matches…', 'loading');
     try {
+      if (automatic && await restoreRunningImport(revision)) {
+        showUpdate({ phase: 'idle' });
+        return;
+      }
+      if (revision !== accountRevision) return;
       const response = await fetch(scopedUrl('/api/matches/refresh'), {
         method: 'POST',
         headers: { 'X-Match-Atlas': 'refresh' },
       });
       const status = await response.json();
       if (revision !== accountRevision) return;
+      if (automatic && response.status === 409) {
+        showUpdate({ phase: 'idle' });
+        await restoreRunningImport(revision);
+        return;
+      }
       if (!response.ok) throw new Error(status.error);
       if (status.phase === 'complete') await finishUpdate(status, revision);
       else showUpdate(status);
@@ -555,9 +629,10 @@ export function initializeDashboard(sharedHeader) {
       showUpdate({ phase: 'error', error: error.message });
     }
   }
-  updateButton.addEventListener('click', checkForNewMatches);
+  updateButton.addEventListener('click', () => void checkForNewMatches());
   void load();
   return {
+    watchImport,
     switchAccount,
     addAccount,
     deactivate() {

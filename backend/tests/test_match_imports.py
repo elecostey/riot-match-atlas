@@ -33,11 +33,20 @@ class TestMatchSetup(unittest.TestCase):
             "unfollowed": {"phase": "importing"},
         }
         with patch.object(setup, "_progress", progress), \
+             patch.object(setup.account_registry, "read_account", return_value={}), \
              patch.object(setup, "list_accounts", return_value=profiles) as followed:
             self.assertEqual(setup.active_imports("viewer"), [
-                {**profiles[0], "checked": 12, "saved": 6},
+                {**profiles[0], "phase": "importing", "checked": 12, "saved": 6},
             ])
             followed.assert_called_once_with(owner="viewer")
+
+    def test_interrupted_import_is_listed_after_restart(self):
+        profile = {"id": "partial", "name": "Player#OC", "platform": "OC1"}
+        with patch.object(setup, "_progress", {}), \
+             patch.object(setup, "list_accounts", return_value=[profile]), \
+             patch.object(setup.account_registry, "read_account",
+                          return_value={"puuid": "player", "complete": False}):
+            self.assertEqual(setup.active_imports("viewer"), [{**profile, "phase": "interrupted"}])
 
     def test_interrupted_import_reuses_saved_account_and_region(self):
         with tempfile.TemporaryDirectory() as folder:

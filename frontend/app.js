@@ -78,6 +78,9 @@ if (location.pathname.startsWith('/featured/')) {
     } else if (path === '/account') {
       if (!refreshAccount) {
         refreshAccount = initializeAccount({
+          onImportContinued(status, name) {
+            dashboard?.watchImport(status, name);
+          },
           onProfilesChanged() {
             dashboardStale = true;
             void header.refreshAccounts().catch(() => {});

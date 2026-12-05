@@ -43,7 +43,9 @@
         </div>
         <div class="dashboard-actions">
           <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-          <button id="update-btn" class="secondary-btn" type="button" disabled hidden>Update</button>
+          <span id="update-control">
+            <button id="update-btn" class="secondary-btn" type="button" disabled hidden>Update</button>
+          </span>
           <button id="dashboard-history-toggle" class="secondary-btn setup-primary" type="button" aria-controls="dashboard-match-history" aria-expanded="false">Match history</button>
         </div>
       </div>
@@ -68,6 +70,11 @@
           </div>
         </form>
       </section>
+      <div id="interrupted-import" hidden>
+        <p>The import for this Riot account was not finished.</p>
+        <button id="continue-profile-import" class="secondary-btn setup-primary" type="button">Continue import</button>
+        <p id="continue-profile-import-status" role="status"></p>
+      </div>
       <section id="results" class="results" aria-labelledby="results-heading" hidden>
         <div class="dashboard-builds">
           <article class="stat-card rank-card">

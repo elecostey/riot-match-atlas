@@ -1,12 +1,12 @@
 // Shows the signed-in user's account and followed Riot profiles.
-// Refreshes active imports while Account settings is open.
+// Refreshes active imports and resumes interrupted imports from Account settings.
 // Sends password changes and unfollows to the account routes.
 const byId = id => document.getElementById(id);
 
-async function accountRequest(path, body) {
+async function accountRequest(path, body, requestType = 'auth') {
   const response = await fetch(path, body && {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': 'auth' },
+    headers: { 'Content-Type': 'application/json', 'X-Match-Atlas': requestType },
     body: JSON.stringify(body),
   });
   if (response.status === 401) location.replace('/sign-in');
@@ -15,9 +15,10 @@ async function accountRequest(path, body) {
   return data;
 }
 
-export function initializeAccount({ onProfilesChanged }) {
+export function initializeAccount({ onProfilesChanged, onImportContinued }) {
   let importPoll;
   let importRevision = 0;
+  let resumeError = '';
 
   async function loadImports(revision) {
     const isCurrent = () => revision === importRevision && location.pathname === '/account';
@@ -41,14 +42,38 @@ export function initializeAccount({ onProfilesChanged }) {
         progress.textContent = profile.checked
           ? `${profile.checked.toLocaleString()} ranked games checked · ${profile.saved.toLocaleString()} Senna matches saved`
           : 'Checking recent ranked games…';
-        identity.append(spinner, name);
+        const interrupted = profile.phase === 'interrupted';
+        if (!interrupted) identity.append(spinner);
+        identity.append(name);
+        if (interrupted) {
+          progress.textContent = 'Import interrupted';
+          const resume = document.createElement('button');
+          resume.type = 'button';
+          resume.className = 'secondary-btn';
+          resume.textContent = 'Continue import';
+          resume.addEventListener('click', async () => {
+            resume.disabled = true;
+            clearTimeout(importPoll);
+            const resumeRevision = ++importRevision;
+            resumeError = '';
+            try {
+              const continued = await accountRequest('/api/setup', { account: profile.id }, 'setup');
+              onImportContinued(continued, profile.name);
+            } catch (error) {
+              resumeError = error.message || 'Could not continue the import.';
+            }
+            void loadImports(resumeRevision);
+          });
+          row.append(identity, progress, resume);
+          return row;
+        }
         row.append(identity, progress);
         return row;
       });
       list.replaceChildren(...rows);
       list.hidden = !rows.length;
-      status.hidden = Boolean(rows.length);
-      status.textContent = rows.length ? '' : 'No imports in progress.';
+      status.hidden = Boolean(rows.length) && !resumeError;
+      status.textContent = resumeError || (rows.length ? '' : 'No imports to show.');
     } catch (error) {
       if (!isCurrent()) return;
       status.textContent = error.message || 'Could not load import progress.';

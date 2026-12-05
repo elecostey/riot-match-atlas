@@ -8,7 +8,8 @@
 .account-section ul{padding:0;list-style:none}
 .account-section li{padding:12px 0;border-bottom:1px solid var(--line)}
 .account-import-progress,#account-import-status{color:var(--muted)}
-.shell:has(> .account-settings:not([hidden])) .import-ribbon{display:none}
+.shell:has(> .account-settings:not([hidden])) .import-ribbon,
+.shell:has(> .account-settings:not([hidden])) .header-import-slot:not(:has(> .notice:not([hidden]))){display:none}
 #account-import-list{display:grid;gap:8px;margin:12px 0 0}
 #account-import-list li{padding:10px 14px;border:1px solid #665438;border-radius:8px;background:linear-gradient(110deg,#e6c58a12,#141a25 60%)}
 .account-import-identity{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
