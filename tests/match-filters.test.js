@@ -8,8 +8,16 @@ import { readFileSync } from 'node:fs';
 import { calculateSupportComparison } from '../frontend/features/support-impact/scoring.js';
 import { selectHistoryMatches } from '../frontend/features/match-filters/match-filters.js';
 import { allyCompositionTraits, enemyCompositionTraits } from '../frontend/features/match-filters/team-composition.js';
-import { buildItemRecords, buildType } from '../frontend/features/performance/performance.js';
+import { buildItemRecords, buildType, enemyPerformanceRecords } from '../frontend/features/performance/performance.js';
 import { visibleRankLabel } from '../frontend/features/dashboard/overview.js';
+
+const supportMatchups = [['Nautilus', 20, 39], ['Bard', 13, 26], ['Janna', 6, 13]]
+  .flatMap(([opposingSupport, wins, games]) =>
+    Array.from({ length: games }, (_, index) => ({ opposingSupport, win: index < wins })));
+assert.deepEqual(
+  enemyPerformanceRecords(supportMatchups, 'UTILITY').map(record => record.name),
+  ['Janna', 'Nautilus', 'Bard'],
+);
 
 for (const tier of ['Master', 'Grandmaster', 'Challenger']) {
   assert.equal(visibleRankLabel({ tier: tier.toUpperCase(), division: 'I' }), tier);

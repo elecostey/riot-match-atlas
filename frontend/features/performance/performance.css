@@ -2,7 +2,7 @@
 .build-overview h3{font-size:19px;margin:0 0 15px}
 .build-overview-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .build-overview-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-#build-card-sort{min-width:0;max-width:100%;height:30px;padding:0 6px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
+#build-card-sort{min-width:0;max-width:100%;height:30px;padding:0 6px;border:1px solid var(--control-border);border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
 .build-overview-header h3::after,
 .dashboard-performance-card h4::after{content:'';display:block;width:40px;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,#f1c575,#806542)}
 .build-carousel-controls{display:flex;gap:8px}
@@ -89,9 +89,9 @@
 #build-runes-table .rune-keystone{width:32px;height:32px}
 @media(max-width:730px){.build-breakdown-grid{grid-template-columns:1fr}}
 #build-item-contains{margin-left:auto;width:clamp(116px,25%,170px);max-width:100%}
-#rune-keystone-filter,#champion-performance-sort{margin-left:auto;max-width:100%;padding:4px 8px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
+#rune-keystone-filter,#champion-performance-sort{margin-left:auto;max-width:100%;padding:4px 8px;border:1px solid var(--control-border);border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
 #champion-performance-sort{padding-inline:6px}
-#build-item-contains input{width:100%;height:100%;min-height:28px;padding:4px 8px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
+#build-item-contains input{width:100%;height:100%;min-height:28px;padding:4px 8px;border:1px solid var(--control-border);border-radius:6px;background:#111827;color:var(--text);font-size:12px;color-scheme:dark}
 #build-item-contains input:not(:focus){text-overflow:ellipsis}
 #build-item-contains [role=listbox]{left:auto;min-width:min(220px,80vw)}
 .core-item-pair{flex-wrap:wrap;gap:5px 8px}
@@ -118,9 +118,9 @@
   min-height: 36px;
   margin: 0 0 10px;
   padding: 5px 8px;
-  border: 1px solid #8e754a;
+  border: 1px solid var(--muted-gold-border);
   border-radius: 8px;
-  background: linear-gradient(180deg, #c9a86820, #c9a86808);
+  background: var(--info-bar-bg);
   font-size: 12px;
 }
 .performance-note > :first-child {
@@ -207,21 +207,21 @@
   background: #192130;
 }
 .build-items .combination-row:has([aria-pressed=true]) {
-  background: linear-gradient(180deg, #59472c, #2b261f);
+  background: var(--selected-control-bg);
 }
 .build-items .combination-row:has([aria-pressed=true]) > * {
-  border-block: 1px solid #d5ae66;
+  border-block: 1px solid var(--selected-control-border);
 }
 .build-items .combination-row:has([aria-pressed=true]) > :first-child {
-  border-left: 1px solid #d5ae66;
+  border-left: 1px solid var(--selected-control-border);
   border-radius: 8px 0 0 8px;
 }
 .build-items .combination-row:has([aria-pressed=true]) > :last-child {
-  border-right: 1px solid #d5ae66;
+  border-right: 1px solid var(--selected-control-border);
   border-radius: 0 8px 8px 0;
 }
 .build-items .combination-row:has([aria-pressed=true]) .performance-position span {
-  border-color: #d5ae66;
+  border-color: var(--selected-control-border);
   background: #70562f;
 }
 .performance-win-badge { padding: 3px 6px; border-radius: 8px; background: #28c99718; }

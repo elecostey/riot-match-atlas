@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-:root{color-scheme:dark;--bg:#0a0d15;--panel:#111622;--panel2:#151c2a;--line:#2a3243;--text:#f2f4f8;--muted:#8d98af;--gold:#e6c58a;--green:#72ddbe;--red:#f1869c;font-family:'DM Sans',system-ui,-apple-system,Segoe UI,sans-serif}
+:root{color-scheme:dark;--bg:#0a0d15;--panel:#111622;--panel2:#151c2a;--line:#2a3243;--text:#f2f4f8;--muted:#8d98af;--gold:#e6c58a;--control-border:#394658;--selected-control-bg:linear-gradient(105deg, #3c3324, #292825);--selected-control-border:#d3a860;--muted-gold-border:#806944;--info-bar-bg:linear-gradient(110deg,#201e1c,#201e1c42 60%);--green:#72ddbe;--red:#f1869c;font-family:'DM Sans',system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box}
 html{scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;position:relative}
@@ -36,13 +36,13 @@ h1,h2,h3,p{margin:0}
 h1,h2,h3{font-family:'Space Grotesk',sans-serif}
 .panel{border:1px solid var(--line);background:linear-gradient(120deg,#141a28 0%,#101520 100%);border-radius:13px;box-shadow:0 22px 58px #0000001c}
 .input-wrap{display:flex;flex-direction:column;gap:10px;color:#aeb8c9;font-size:10px;letter-spacing:.12em;font-weight:700}
-.input-wrap input,.input-wrap select{appearance:none;border:1px solid #303b4c;background:#0d121d;color:var(--text);border-radius:7px;outline:none;font-size:13px;font-weight:500;letter-spacing:normal;height:48px;padding:0 15px;width:100%;transition:border .2s,box-shadow .2s}
+.input-wrap input,.input-wrap select{appearance:none;border:1px solid var(--control-border);background:#0d121d;color:var(--text);border-radius:7px;outline:none;font-size:13px;font-weight:500;letter-spacing:normal;height:48px;padding:0 15px;width:100%;transition:border .2s,box-shadow .2s}
 .input-wrap input::placeholder{color:#6f7c92}
 .input-wrap select{padding-right:23px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' fill='none' stroke='%239daac0' stroke-width='1.7' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
 .input-wrap input:not([role="combobox"]):focus{border-color:var(--gold);box-shadow:0 0 0 3px #e6c58a1b}
 :is(select,input[role="combobox"]):focus{outline:1px solid var(--gold);outline-offset:-1px}
 .input-wrap input[type=date]{color-scheme:dark}
-.secondary-btn,.outline-btn{min-height:40px;border:1px solid #394456;border-radius:7px;background:#18202e;color:#d9e1ec;padding:0 17px;font-weight:600;font-size:12px;transition:background .15s,border-color .15s}
+.secondary-btn,.outline-btn{min-height:40px;border:1px solid var(--control-border);border-radius:7px;background:#18202e;color:#d9e1ec;padding:0 17px;font-weight:600;font-size:12px;transition:background .15s,border-color .15s}
 .secondary-btn:hover:not(:disabled,.setup-primary),.outline-btn:hover:not(:disabled,.setup-primary){background:#242e3f;border-color:#8899ad}
 .setup-primary,.welcome-primary{transition:filter .18s ease-in-out}
 .setup-primary:hover:not(:disabled),.welcome-primary:hover{filter:brightness(1.08)}

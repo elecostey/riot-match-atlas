@@ -356,7 +356,7 @@ body:has(.auth-card[data-email-options="off"]) [data-email-option] {
 
 .auth-split .setup-fields input {
   background: linear-gradient(130deg, #202a3b, #1a2333);
-  border-color: #53647b;
+  border-color: var(--control-border);
 }
 
 .auth-split .setup-actions {

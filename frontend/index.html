@@ -44,7 +44,12 @@
         <div class="dashboard-actions">
           <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
           <span id="update-control">
-            <button id="update-btn" class="secondary-btn" type="button" disabled hidden>Update</button>
+            <button id="update-btn" class="secondary-btn" type="button" aria-label="Update matches" aria-describedby="last-updated" disabled hidden>
+              <span class="dashboard-update-copy">
+                <span id="update-label">Update</span>
+                <span id="last-updated">Time unknown</span>
+              </span>
+            </button>
           </span>
           <button id="dashboard-history-toggle" class="secondary-btn setup-primary" type="button" aria-controls="dashboard-match-history" aria-expanded="false">Match history</button>
         </div>

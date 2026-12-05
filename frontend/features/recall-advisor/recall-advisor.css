@@ -1,8 +1,8 @@
 .recall-tabs{margin-block:12px}
-.recall-tabs button[aria-selected=true]{border-color:var(--gold);background:#e6c58a19;color:var(--text)}
+.recall-tabs button[aria-selected=true]{border-color:var(--selected-control-border);background:var(--selected-control-bg);color:var(--text)}
 .recall-controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .recall-controls label{display:grid;gap:5px;font-size:12px}
-.recall-controls input,.recall-controls select{width:100%;min-height:36px;padding:6px 9px;border:1px solid #354155;border-radius:6px;background:#111827;color:var(--text);color-scheme:dark}
+.recall-controls input,.recall-controls select{width:100%;min-height:36px;padding:6px 9px;border:1px solid var(--control-border);border-radius:6px;background:#111827;color:var(--text);color-scheme:dark}
 .recall-plan{border:1px solid #293445;border-radius:8px;padding:14px}
 .recall-plan h5{font-size:15px;color:var(--gold)}
 .recall-opening{margin-bottom:16px}

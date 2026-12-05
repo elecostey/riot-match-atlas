@@ -53,7 +53,6 @@ export function initializeDashboard(sharedHeader) {
   let lookedUpName = false;
   let updatePoll;
   let noticeTimer;
-  let initialCheckPending = true;
   let backgroundImport;
   let accountRevision = 0;
   const isVisible = () => featured || location.pathname === '/';
@@ -77,7 +76,7 @@ export function initializeDashboard(sharedHeader) {
     byId('interrupted-import').hidden = true;
     results.hidden = true;
     updateButton.hidden = true;
-    updateButton.textContent = 'Update';
+    byId('update-label').textContent = 'Update';
     byId('stat-rank').textContent = '—';
     byId('stat-rank-lp').textContent = 'Loading rank…';
     byId('stat-rank-emblem').hidden = true;
@@ -157,6 +156,7 @@ export function initializeDashboard(sharedHeader) {
 
   function showSetup(status) {
     currentSetup = status;
+    renderLastUpdated();
     renderAccounts(status);
     const running = !adding && !status.ready && !status.update
       && (status.phase === 'starting' || status.phase === 'importing');
@@ -389,7 +389,7 @@ export function initializeDashboard(sharedHeader) {
   function showUpdate(status) {
     clearTimeout(updatePoll);
     state.updating = status.phase === 'starting' || status.phase === 'importing';
-    updateButton.textContent = state.updating ? 'Updating…' : 'Update';
+    renderLastUpdated();
     setLoading(state.loading);
     if (state.updating) {
       setNotice(status.checked
@@ -486,7 +486,7 @@ export function initializeDashboard(sharedHeader) {
     if (loaded) showUpdate(status);
     else {
       state.updating = false;
-      updateButton.textContent = 'Update';
+      renderLastUpdated();
       setLoading(state.loading);
     }
   }
@@ -571,13 +571,21 @@ export function initializeDashboard(sharedHeader) {
         stats();
       }
     }
-    if (initialCheckPending) {
-      initialCheckPending = false;
-      if (!featured && isVisible() && !adding && currentSetup?.ready && currentSetup.keyConfigured) {
-        void checkForNewMatches({ automatic: true });
-      }
-    }
     return true;
+  }
+
+  function renderLastUpdated() {
+    const timestamp = currentSetup?.lastUpdatedAt;
+    byId('update-label').textContent = state.updating ? 'Updating…' : timestamp ? 'Updated' : 'Update';
+    const label = byId('last-updated');
+    if (!timestamp) {
+      label.textContent = 'Time unknown';
+      return;
+    }
+    const minutes = Math.max(0, Math.floor((Date.now() / 1000 - timestamp) / 60));
+    const [value, unit] = minutes >= 1440 ? [Math.floor(minutes / 1440), 'day']
+      : minutes >= 60 ? [Math.floor(minutes / 60), 'hour'] : [minutes, 'minute'];
+    label.textContent = minutes ? `${value} ${unit}${value === 1 ? '' : 's'} ago` : 'Just now';
   }
 
   resumeButton.addEventListener('click', load);
@@ -598,29 +606,25 @@ export function initializeDashboard(sharedHeader) {
     }
   }
 
-  async function checkForNewMatches({ automatic = false } = {}) {
+  async function checkForNewMatches() {
     if (state.loading || state.updating || importRibbon.dataset.state === 'running') return;
     state.updating = true;
     const revision = accountRevision;
     setLoading(false);
-    if (!automatic) setNotice('Checking for new matches…', 'loading');
+    setNotice('Checking for new matches…', 'loading');
     try {
-      if (automatic && await restoreRunningImport(revision)) {
-        showUpdate({ phase: 'idle' });
-        return;
-      }
-      if (revision !== accountRevision) return;
       const response = await fetch(scopedUrl('/api/matches/refresh'), {
         method: 'POST',
         headers: { 'X-Match-Atlas': 'refresh' },
       });
       const status = await response.json();
       if (revision !== accountRevision) return;
-      if (automatic && response.status === 409) {
+      if (response.status === 409 && await restoreRunningImport(revision)) {
+        if (revision !== accountRevision) return;
         showUpdate({ phase: 'idle' });
-        await restoreRunningImport(revision);
         return;
       }
+      if (revision !== accountRevision) return;
       if (!response.ok) throw new Error(status.error);
       if (status.phase === 'complete') await finishUpdate(status, revision);
       else showUpdate(status);
@@ -630,7 +634,10 @@ export function initializeDashboard(sharedHeader) {
     }
   }
   updateButton.addEventListener('click', () => void checkForNewMatches());
-  void load();
+  void load().finally(() => {
+    if (!featured) void restoreRunningImport(accountRevision);
+  });
+  if (!featured) setInterval(renderLastUpdated, 60_000);
   return {
     watchImport,
     switchAccount,

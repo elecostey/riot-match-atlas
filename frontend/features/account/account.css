@@ -11,9 +11,9 @@
 .shell:has(> .account-settings:not([hidden])) .import-ribbon,
 .shell:has(> .account-settings:not([hidden])) .header-import-slot:not(:has(> .notice:not([hidden]))){display:none}
 #account-import-list{display:grid;gap:8px;margin:12px 0 0}
-#account-import-list li{padding:10px 14px;border:1px solid #665438;border-radius:8px;background:linear-gradient(110deg,#e6c58a12,#141a25 60%)}
+#account-import-list li{padding:10px 14px;border:1px solid var(--muted-gold-border);border-radius:8px;background:linear-gradient(110deg,#e6c58a12,#141a25 60%)}
 .account-import-identity{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
 .account-import-progress{font-size:13px}
 .account-section form{display:grid;gap:12px;max-width:380px;margin-top:12px;justify-items:start}
 .account-section form label{display:grid;gap:6px;width:100%}
-.account-section form input{width:100%;padding:10px;border:1px solid #394658;border-radius:6px;background:#10151e;color:inherit}
+.account-section form input{width:100%;padding:10px;border:1px solid var(--control-border);border-radius:6px;background:#10151e;color:inherit}

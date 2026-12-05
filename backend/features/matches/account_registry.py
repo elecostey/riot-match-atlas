@@ -69,7 +69,8 @@ def postgres_accounts(account_id=None, *, owner=None):
     with open_postgres_schema(REGISTRY_SCHEMA, existing=True) as database:
         if not database.execute("SELECT to_regclass('accounts') IS NOT NULL").fetchone()[0]:
             return {}
-        columns = "SELECT account_id, puuid, aliases, platform, name, complete FROM accounts"
+        columns = """SELECT account_id, puuid, aliases, platform, name, complete,
+                     (to_jsonb(accounts)->>'last_updated_at')::bigint FROM accounts"""
         conditions = []
         parameters = []
         if account_id is not None:
@@ -84,8 +85,8 @@ def postgres_accounts(account_id=None, *, owner=None):
         where = " WHERE " + " AND ".join(conditions) if conditions else ""
         rows = database.execute(columns + where + " ORDER BY account_id", parameters).fetchall()
     return {key: {"puuid": puuid, "aliases": aliases, "platform": platform,
-                  "name": name, "complete": complete}
-            for key, puuid, aliases, platform, name, complete in rows}
+                  "name": name, "complete": complete, "last_updated_at": last_updated_at}
+            for key, puuid, aliases, platform, name, complete, last_updated_at in rows}
 
 
 def read_account(account_id):
@@ -131,6 +132,18 @@ def save_account(account_id, saved, *, aliases, owner=None):
 def postgres_account_values(account_id, saved, aliases):
     return (account_id, saved["puuid"], list(aliases), saved["platform"],
             saved.get("name"), bool(saved.get("complete")))
+
+
+def record_match_update(account_id, timestamp):
+    if config.MATCH_ATLAS_POSTGRES_DSN:
+        with open_postgres_schema(REGISTRY_SCHEMA) as database, database.transaction():
+            prepare_registry(database)
+            database.execute("ALTER TABLE accounts ADD COLUMN IF NOT EXISTS last_updated_at BIGINT")
+            database.execute("UPDATE accounts SET last_updated_at = ? WHERE account_id = ?",
+                             (timestamp, account_id))
+        return
+    saved = read_legacy_account(account_id)
+    save_account(account_id, {**saved, "last_updated_at": timestamp}, aliases=())
 
 
 def follow_account(database, username, account_id):

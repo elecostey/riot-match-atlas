@@ -1,6 +1,7 @@
 // Decides each match?s build type from its items and runes.
 // Counts games and wins for builds, rune pages, and enemy matchups.
-// Ranks them using the 95% Wilson lower bound, which accounts for sample size.
+// Uses Wilson scoring to account for sample size. Worst matchup sorts put
+// champions with a win rate below 50% first.
 // Uses Support Impact to break ties and averages per-minute build card stats.
 import { isCompletedItem, itemPatch, supportQuestUpgrades } from '../../shared/league-items.js';
 import { championKey } from '../match-filters/match-filters.js';
@@ -293,7 +294,8 @@ function enemyPerformanceRecords(matches, sort = 'best') {
   const lossRankScore = ({ wins, games }) => buildRankScore({ wins: games - wins, games });
   return [...records.values()].sort((a, b) => {
     const order = worstFirst
-      ? lossRankScore(b) - lossRankScore(a) || b.games - a.games
+      ? Number(b.wins * 2 < b.games) - Number(a.wins * 2 < a.games)
+        || lossRankScore(b) - lossRankScore(a) || b.games - a.games
       : compareBuildPerformance(a, b);
     return order || a.name.localeCompare(b.name);
   });

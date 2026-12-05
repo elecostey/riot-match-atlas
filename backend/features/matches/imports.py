@@ -6,6 +6,7 @@ keeps its selected account even if the dashboard switches to another account.
 
 import logging
 import threading
+import time
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -67,6 +68,7 @@ def status(account_id=DEFAULT_ID, *, owner=None):
         "authenticated": owner is not None,
         "nameLookupNeeded": ready and account_id == DEFAULT_ID and not (managed and saved.get("name")),
         "ready": ready, "configured": bool(account.puuid), "keyConfigured": bool(config.API_KEY),
+        "lastUpdatedAt": saved.get("last_updated_at"),
         "platform": account.platform, "platforms": list(riot_client.PLATFORM_TO_CLUSTER),
     }
 
@@ -83,6 +85,7 @@ def lookup_name(account_id, *, owner=None):
         result = riot_client.riot_get(riot_client.get_account_region(account.platform), path)
         if isinstance(result, dict) and result.get("gameName") and result.get("tagLine"):
             account_registry.save_account(account_id, {
+                **account_registry.read_account(account_id),
                 "puuid": account.puuid, "platform": account.platform,
                 "name": f'{result["gameName"]}#{result["tagLine"]}', "complete": True,
             }, aliases=account.aliases)
@@ -101,6 +104,7 @@ def run_import(account_id, account, saved=None):
         counts = sync.sync_matches(account.platform, backfill=saved is not None, on_progress=report, account=account, **options)
         if saved is not None:
             account_registry.save_account(account_id, {**saved, "complete": True}, aliases=account.aliases)
+        account_registry.record_match_update(account_id, int(time.time()))
         _progress[account_id] = {**_progress[account_id], "phase": "complete", **(counts or {})}
     except riot_client.ApiError as exc:
         _progress[account_id] = {**_progress[account_id], "phase": "error", "error": str(exc)}

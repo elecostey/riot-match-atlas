@@ -41,6 +41,6 @@
 .rune-icon.rune-keystone{width:26px;height:26px}
 .rune-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#192435}
 .build-item-categories{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
-.build-item-categories button{padding:5px 10px;border:1px solid #354155;border-radius:6px;background:#111827;color:#aeb8c9;font:inherit;font-size:12px;line-height:16px;cursor:pointer}
-.build-item-categories button[aria-pressed=true]{border-color:var(--gold);background:#e6c58a19;color:var(--text)}
+.build-item-categories button{padding:5px 10px;border:1px solid var(--control-border);border-radius:6px;background:#111827;color:#aeb8c9;font:inherit;font-size:12px;line-height:16px;cursor:pointer}
+.build-item-categories button[aria-pressed=true]{border-color:var(--selected-control-border);background:var(--selected-control-bg);color:var(--text)}
 .build-item-categories button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}

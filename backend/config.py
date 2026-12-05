@@ -94,7 +94,7 @@ def default_account():
 
 def legacy_default_account():
     saved = read_setup_account()
-    if saved:
+    if saved.get("puuid"):
         if PLAYER_PUUID == saved["puuid"]:
             aliases = PLAYER_PUUID_ALIASES
         elif not PLAYER_PUUID:
@@ -121,5 +121,5 @@ def use_setup_account(account):
 
 
 saved_account = {} if MATCH_ATLAS_POSTGRES_DSN else read_setup_account()
-if saved_account and (not PLAYER_PUUID or PLAYER_PUUID == saved_account.get("puuid")):
+if saved_account.get("puuid") and (not PLAYER_PUUID or PLAYER_PUUID == saved_account["puuid"]):
     use_setup_account(saved_account)

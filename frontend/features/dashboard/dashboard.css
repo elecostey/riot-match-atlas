@@ -58,7 +58,7 @@ h1 span{color:var(--gold)}
 .account-setup form{margin-top:24px}
 .setup-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:14px;min-width:0;margin:0;padding:0;border:0}
 .setup-fields label{display:grid;gap:8px;min-width:0;color:#d9e1ec;font-size:12px;font-weight:600}
-.setup-fields input,.setup-fields select{width:100%;min-height:44px;padding:9px 12px;color:#f1f3f8;background:#0e131d;border:1px solid #39465a;border-radius:7px;font:inherit;font-size:14px;font-weight:400}
+.setup-fields input,.setup-fields select{width:100%;min-height:44px;padding:9px 12px;color:#f1f3f8;background:#0e131d;border:1px solid var(--control-border);border-radius:7px;font:inherit;font-size:14px;font-weight:400}
 .setup-fields :is(input,select):disabled{color:#a7b5ca;cursor:default}
 .setup-fields input:focus-visible,.setup-actions button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .setup-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:20px}
@@ -82,11 +82,9 @@ h1 span{color:var(--gold)}
   min-height: 50px;
   margin-top: 24px;
   padding: 8px 18px;
-  border: 1px solid #806944;
+  border: 1px solid var(--muted-gold-border);
   border-radius: 9px;
-  background:
-    radial-gradient(ellipse at bottom right, #e6c58a1c, transparent 38%),
-    linear-gradient(110deg, #201e1c, #141a25 32%, #161a23);
+  background: var(--info-bar-bg);
   box-shadow: inset 0 0 12px #e6c58a16;
   font-size: 13px;
 }
@@ -248,7 +246,40 @@ h1 span{color:var(--gold)}
   border: 2px solid #e6c58a44;
   border-top-color: var(--gold);
 }
-.dashboard-actions #update-btn::before { content: "↻"; margin-inline-end: 7px; }
+.dashboard-actions #update-btn {
+  display: inline-flex;
+  align-items: center;
+  width: 180px;
+  padding: 0 12px;
+  border-color: var(--gold);
+  background: linear-gradient(135deg, #211e19, #1a1b20);
+  box-shadow: inset 0 0 7px #e6bb681a;
+}
+.dashboard-actions #update-btn::before {
+  content: "";
+  height: 24px;
+  flex: 0 0 36px;
+  background: url('./update-icon-48.png') left center / 24px 24px no-repeat;
+}
+.dashboard-update-copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  padding-inline: 8px;
+  line-height: 1;
+}
+.dashboard-update-copy::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  height: 26px;
+  border-inline-start: 1px solid #a68a58;
+  transform: translateY(-50%);
+}
+#update-label { font-size: 14px; }
+#last-updated { margin-top: 3px; font-size: 12px; font-weight: 400; color: #a7b5ca; white-space: nowrap; }
 
 .dashboard-builds {
   grid-area: builds;
@@ -384,9 +415,9 @@ h1 span{color:var(--gold)}
   flex: 1 1 100%;
   min-height: 34px;
   padding: 5px 9px;
-  border-color: #9d7d48;
+  border-color: var(--selected-control-border);
   border-radius: 9px;
-  background: linear-gradient(105deg, #3c3324, #292825);
+  background: var(--selected-control-bg);
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -433,7 +464,7 @@ h1 span{color:var(--gold)}
 .insight-filters .input-wrap input {
   height: 41px;
   padding-inline: 41px 30px;
-  border-color: #4a545f;
+  border-color: var(--control-border);
   border-radius: 9px;
   background-color: #151f2a;
 }
@@ -511,8 +542,8 @@ h1 span{color:var(--gold)}
 .insight-filters .input-wrap input.has-selection,
 .insight-composition summary.has-selection,
 .insight-filters .input-wrap select:has(option:checked:not([value=""])) {
-  border-color: #d3a860;
-  background-color: #30291f;
+  border-color: var(--selected-control-border);
+  background-image: var(--selected-control-bg);
   box-shadow: inset 0 0 12px #e6c58a24;
 }
 .insight-composition summary {
@@ -521,7 +552,7 @@ h1 span{color:var(--gold)}
   gap: 7px;
   min-height: 41px;
   padding: 0 15px 0 10px;
-  border: 1px solid #4a545f;
+  border: 1px solid var(--control-border);
   border-radius: 9px;
   background: #151f2a;
   font-size: 13px;

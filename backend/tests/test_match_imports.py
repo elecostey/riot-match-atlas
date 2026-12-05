@@ -16,6 +16,21 @@ from backend.features.matches import repository, sync, imports as setup
 
 
 class TestMatchSetup(unittest.TestCase):
+    def test_update_with_no_new_matches_records_completion_time(self):
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(
+            config, MATCH_DATABASE=Path(folder) / "matches.sqlite3",
+            MATCH_ATLAS_POSTGRES_DSN="", API_KEY="test",
+            PLAYER_PUUID="player", PLAYER_PUUID_ALIASES=(), PLAYER_PLATFORM="EUW1",
+        ), patch.object(setup, "_progress", {}):
+            config.MATCH_DATABASE.touch()
+            with patch.object(sync, "sync_matches", return_value={"saved": 0}), \
+                 patch.object(setup.time, "time", return_value=12345):
+                setup.start_update(setup.DEFAULT_ID)
+                with setup.sync_lock:
+                    self.assertEqual(setup.status()["phase"], "complete")
+            with patch.object(setup, "_progress", {}):
+                self.assertEqual(setup.status()["lastUpdatedAt"], 12345)
+
     def test_oceania_account_lookup_uses_asia(self):
         with patch.object(riot_client, "riot_get", return_value={"puuid": "player"}) as lookup:
             setup.resolve_riot_id("Player#OC", "OC1")

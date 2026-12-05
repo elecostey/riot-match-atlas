@@ -64,7 +64,7 @@
 
 .draft-recommendation-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .draft-fight-type{margin:10px 0 0;color:var(--gold,#e7c68a);font-size:13px;font-weight:600}
-.draft-fallback{padding:4px 8px;border:1px solid #354155;border-radius:5px;color:#c5d0df;font-size:12px}
+.draft-fallback{padding:4px 8px;border:1px solid var(--control-border);border-radius:5px;color:#c5d0df;font-size:12px}
 .draft-recommendation-overview,.draft-recommendation-setup{display:grid;gap:12px}
 .draft-recommendation-setup{grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #283344;border-radius:8px}
 .draft-recommendation-setup>.draft-item-panel,.draft-recommendation-setup>.draft-item-explanation{grid-column:span 2}

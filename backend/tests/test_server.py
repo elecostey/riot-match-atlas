@@ -154,6 +154,7 @@ class TestHTTP(unittest.TestCase):
                                     ("/hero-relic-cannon.png", b"\x89PNG\r\n\x1a\n"),
                                     ("/features/dashboard/dashboard.js", b"/api/matches"),
                                     ("/features/dashboard/dashboard.css", b".rank-card"),
+                                    ("/features/dashboard/update-icon-48.png", b"\x89PNG\r\n\x1a\n"),
                                     ("/features/dashboard/overview.js", b"/api/rank"),
                                     ("/features/support-impact/scoring.js", b"function calculateSupportComparison"),
                                     ("/features/support-impact/breakdown.js", b"function makeSupportImpactCell"),

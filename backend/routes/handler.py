@@ -65,6 +65,7 @@ STATIC_FILES = {
     "/shared/site-header.css": ("shared/site-header.css", "text/css; charset=utf-8"),
     "/features/dashboard/dashboard.js": ("features/dashboard/dashboard.js", "text/javascript; charset=utf-8"),
     "/features/dashboard/dashboard.css": ("features/dashboard/dashboard.css", "text/css; charset=utf-8"),
+    "/features/dashboard/update-icon-48.png": ("features/dashboard/update-icon-48.png", "image/png"),
     "/features/dashboard/rank-divider.png": ("features/dashboard/rank-divider.png", "image/png"),
     "/features/dashboard/rank-footer.png": ("features/dashboard/rank-footer.png", "image/png"),
     "/features/dashboard/rank-orbit.png": ("features/dashboard/rank-orbit.png", "image/png"),
